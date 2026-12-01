@@ -10,7 +10,6 @@ Working copy and run state live in .kk/ (not committed).
 
   python3 tools/update.py start <artifact.html>   start a run from the page just read
   python3 tools/update.py add <batch.json> [...]  add concerts / festivals / towns (one file per source, several in one call)
-  python3 tools/update.py venues                  list venues to look up at Kartverket this run
   python3 tools/update.py positions <pos.json>    store the Kartverket results
   python3 tools/update.py geocode [--addresses <addr.json>]
                                                   look the venues up at Kartverket directly (no WebFetch,
@@ -24,8 +23,8 @@ Working copy and run state live in .kk/ (not committed).
                                                   the calendar for those venues/towns, so a batch only needs the NEW rows
 
 batch.json:
-  {"source": "Eventworld",                       default source name for rows without one
-   "checked": ["Eventworld Oslo"],               checklist items this batch covers (see CHECKLIST / status);
+  {"source": "Songkick",                         default source name for rows without one
+   "checked": ["Songkick"],                      checklist items this batch covers (see CHECKLIST / status);
                                                   send it even when nothing new was found
    "concerts": [["2026-11-01","Artist","Venue","City","Genre"],          list or object rows;
                 ["2026-11-02","Britallica (Britney Spears-metaltribute)","Kometen","Drammen","Metal","TicketTailor",true]],
@@ -36,16 +35,12 @@ batch.json:
                                                   existing festival (same name + year): only new artists, new
                                                   days/stages, changed dates, url and lineupComplete are used
    "cities": {"Town": [lat, lon, "Fylke"]},       new towns (also added to HOMES unless "homes": false)
-   "remove": [{"date":"2026-12-04","artist":"Nordic Tenors","venue":"Moss kulturhus","city":"Moss","why":"dobbel"}],
-                                                  rows to take out (exact date + artist + venue + town; a reason is
-                                                  required); never favourites or priority venues; max 10 per run
-   "move": [{"date":"2026-12-06","artist":"…","venue":"Elefantteateret","city":"Oslo","to_city":"Stavanger",
-             "to_venue":"(optional)","why":"feil by"}],
-                                                  rows with the wrong town/venue: moved, keeping source and NY mark
    "venue_url": {"Venue|City": "https://..."}}
 
 pos.json:
-  {"found": {"Venue|City": [lat, lon]}, "notfound": ["Venue|City"], "skip": ["Name|City"]}
+  {"found": {"Venue|City": [lat, lon]},          Kartverket positions (geocode writes these itself)
+   "other": {"Venue|City": [lat, lon]},          positions from another source when Kartverket has no match
+   "notfound": ["Venue|City"], "skip": ["Name|City"]}
 """
 import json, os, re, sys, shutil, subprocess, time, unicodedata
 from datetime import datetime, date
@@ -60,7 +55,7 @@ STATE = os.path.join(KK, "state.json")
 # concerts), or it is named in finish --failed with a reason. finish refuses to run until all are covered, so no
 # source or place can be skipped in silence.
 CHECKLIST = [
-    "Eventworld Oslo", "Eventworld andre byer", "Konserter i Norge", "Oslo denne måned", "Oslo neste måned", "Fever", "TicketCo", "Songkick",
+    "Konserter i Norge", "Oslo denne måned", "Oslo neste måned", "Fever", "TicketCo", "Songkick",
     "Oslo Spektrum", "Unity Arena", "Union Scene", "Rockefeller", "John Dee", "Sentrum Scene",
     "Kometen", "Ekebergsletta", "Valle Hovin", "Tribute",
     "Øyafestivalen", "Tons of Rock", "Piknik i Parken", "Inferno Metal Festival", "by:Larm", "Oslo World",
@@ -181,7 +176,6 @@ def not_concert(artist, venue):
         return True
     return artist.lower().startswith("candlelight") and bool(FEVER_SKIP_RE.search(artist))
 LOOSE_STOP = {"og", "and", "the", "med", "feat", "ft"}
-MAX_FIXES = 10  # at most this many rows removed/moved per run, so a mistake can never empty the calendar
 
 
 def loose_same(a, b):
@@ -296,7 +290,7 @@ def cmd_start(path):
     shutil.copyfile(path, PAGE)
     oc = (d.get("ADDED") or {}).get("c") or []
     prev = {key(r): oc[i] for i, r in enumerate(d["DATA"]) if i < len(oc) and oc[i]}
-    st = {"today": today(), "orig_keys": [key(r) for r in d["DATA"]], "prev_day": prev, "fixes": [], "added": [], "unknown_genre": [],
+    st = {"today": today(), "orig_keys": [key(r) for r in d["DATA"]], "prev_day": prev, "added": [], "unknown_genre": [],
           "fest": {}, "fest_new": [], "fest_dates": [], "pos": {"added": [], "corrected": [], "same": [], "notfound": [], "skip": []}}
     json.dump(st, open(STATE, "w", encoding="utf-8"), ensure_ascii=False)
     t = st["today"]
@@ -342,7 +336,6 @@ def cmd_add(path):
     for k, u in (b.get("venue_url") or {}).items():
         d["VENUE_URL"].setdefault(k, u)
 
-    apply_fixes(st, d, b, rep, have, added_now)
 
     venues_by_city = {}
     for r in d["DATA"]:
@@ -398,11 +391,6 @@ def cmd_add(path):
                     added_now[nk] = a_
             rep["dup"] += 1
             continue
-        similar = [r for r in d["DATA"] if r[0] == dt and r[3] == city and r[2].lower() != venue.lower()
-                   and loose_same(r[1], artist)]
-        for r in similar:
-            rep.setdefault("maybe_dup", []).append(
-                "ny «%s» (%s) ligner «%s» (%s), samme dato %s i %s" % (artist, venue, r[1], r[2], dt, city))
         have[k] = len(d["DATA"])
         d["DATA"].append(row)
         venues_by_city.setdefault((city, venue.lower()), venue)
@@ -486,104 +474,10 @@ def cmd_add(path):
         out.append("Ukjent sjanger satt til Pop: " + "; ".join(rep["genre"][:10]))
     if rep["nocity"]:
         out.append("MANGLER BY i CITY (legg til i \"cities\"): " + ", ".join(sorted(rep["nocity"])))
-    for x in rep.get("fixed", []):
-        out.append("RETTET: " + x)
-    for x in rep.get("nofix", []):
-        out.append("IKKE RETTET: " + x)
-    for x in rep.get("maybe_dup", []):
-        out.append("MULIG DOBBEL: %s – er det samme konsert, fjern den nye med \"remove\" (why: \"dobbel\")" % x)
     for x in rep["bad"]:
         out.append("HOPPET OVER: " + x)
     print("\n".join(out))
     print_fav_nopos(d)
-
-
-def protected(d, r):
-    """Favourite artists/venues and priority venues are never removed by a batch (only moved or reported)."""
-    arts, vens = load_favs()
-    k = r[2] + "|" + r[3]
-    return k in PRIORITY or k.lower() in vens or fav_artist(r[1], arts)
-
-
-def apply_fixes(st, d, b, rep, have, added_now):
-    """"remove" and "move" from a batch: exact rows only, a reason each, at most MAX_FIXES per run."""
-    fixes = st.setdefault("fixes", [])
-    prev = st.setdefault("prev_day", {})
-    todo = [("remove", x) for x in b.get("remove") or []] + [("move", x) for x in b.get("move") or []]
-    if not todo:
-        return
-    if len(fixes) + len(todo) > MAX_FIXES:
-        die("STOPP: %d rettelser i denne kjøringen er mer enn grensen på %d. Ingenting er endret i denne batchen. "
-            "Si fra til brukeren i meldingen i stedet." % (len(fixes) + len(todo), MAX_FIXES))
-    for kind, x in todo:
-        x = x if isinstance(x, dict) else dict(zip(("date", "artist", "venue", "city", "why"), x))
-        dt, ar, ve, ci = (str(x.get(f) or "").strip() for f in ("date", "artist", "venue", "city"))
-        why = str(x.get("why") or "").strip()
-        label = "%s (%s, %s, %s)" % (ar, ve, ci, short_date(dt) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", dt) else dt)
-        if not why:
-            rep.setdefault("nofix", []).append("%s: mangler \"why\" (grunn)" % label)
-            continue
-        hit = [j for j, r in enumerate(d["DATA"]) if r[0] == dt and norm(r[1]) == norm(ar)
-               and norm(r[2]) == norm(ve) and norm(r[3]) == norm(ci)]
-        if len(hit) != 1:
-            rep.setdefault("nofix", []).append("%s: %s" % (label, "fant ingen slik rad" if not hit else "flere like rader"))
-            continue
-        j = hit[0]
-        r = d["DATA"][j]
-        ok_ = key(r)
-        if kind == "remove":
-            if protected(d, r):
-                rep.setdefault("nofix", []).append("%s: favoritt eller prioritert scene – fjernes ikke automatisk, "
-                                                   "si fra til brukeren" % label)
-                continue
-            d["DATA"].pop(j)
-            for k_, v in list(have.items()):
-                if v > j:
-                    have[k_] = v - 1
-            if have.get(ok_) == j:
-                have.pop(ok_)
-            if ok_ not in {key(x_) for x_ in d["DATA"]}:
-                added_now.pop(ok_, None)
-                st["added"] = [a for a in st["added"] if a["k"] != ok_]
-            txt = "Fjernet: %s – %s" % (label, why)
-        else:
-            tc = str(x.get("to_city") or ci).strip()
-            tv = str(x.get("to_venue") or ve).strip()
-            if (tc, tv) == (ci, ve):
-                rep.setdefault("nofix", []).append("%s: \"move\" mangler to_city/to_venue" % label)
-                continue
-            if tc not in d["CITY"]:
-                rep.setdefault("nofix", []).append("%s: byen %s mangler – legg den i \"cities\" i samme batch" % (label, tc))
-                continue
-            nr = [r[0], r[1], tv, tc] + r[4:]
-            nk = key(nr)
-            other = next((i for i, y in enumerate(d["DATA"]) if i != j and key(y) == nk), None)
-            if other is not None and not protected(d, r):  # already there in the right town: the wrong row just goes
-                d["DATA"].pop(j)
-                for k_, v in list(have.items()):
-                    if v > j:
-                        have[k_] = v - 1
-                have.pop(ok_, None)
-                added_now.pop(ok_, None)
-                st["added"] = [a for a in st["added"] if a["k"] != ok_]
-                txt = "Fjernet: %s – %s (fantes fra før i %s)" % (label, why, tc)
-            else:
-                d["DATA"][j] = nr
-                have.pop(ok_, None)
-                have[nk] = j
-                if ok_ in prev:
-                    prev[nk] = prev.pop(ok_)
-                if ok_ in set(st["orig_keys"]):
-                    st["orig_keys"] = [nk if k_ == ok_ else k_ for k_ in st["orig_keys"]]
-                for a in st["added"]:
-                    if a["k"] == ok_:
-                        a.update(k=nk, venue=tv, city=tc)
-                if ok_ in added_now:
-                    added_now[nk] = added_now.pop(ok_)
-                where = tc if tv == ve else "%s, %s" % (tv, tc)
-                txt = "Flyttet: %s til %s – %s" % (label, where, why)
-        fixes.append(txt)
-        rep.setdefault("fixed", []).append(txt)
 
 
 def todo_venues(d, st):
@@ -599,17 +493,6 @@ def todo_venues(d, st):
                  and (t - date.fromisoformat(nf[k])).days >= 7], key=lambda k: (nf[k], k))
     out = [("ny", k) for k in a] + [("ikke verifisert", k) for k in b_] + [("prøv igjen", k) for k in c_]
     return out[:25]
-
-
-def cmd_venues():
-    st, lines, idx, d = load()
-    todo = todo_venues(d, st)
-    if not todo:
-        print("Ingen spillesteder å slå opp i dag.")
-        return
-    print("Slå opp disse hos Kartverket (maks 25), i denne rekkefølgen:")
-    for kind, k in todo:
-        print("  %s  [%s]" % (k, kind))
 
 
 def cmd_positions(path):
@@ -911,6 +794,13 @@ def check_scripts(path):
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 
+def not_fav_hl(highlights):
+    """--highlights without favourite artists (they are shown under «Nytt fra favorittene»)."""
+    arts, _ = load_favs()
+    hl = [h.strip() for h in (highlights or "").split(";") if h.strip()]
+    return [h for h in hl if not fav_artist(re.sub(r"\s*\(.*$", "", h), arts)]
+
+
 def cmd_finish(failed, highlights):
     st, lines, idx, d = load()
     miss = checklist_missing(st, failed)
@@ -1038,7 +928,7 @@ def cmd_finish(failed, highlights):
         items = []
         if added:
             items.append("%s: %s" % (pl(len(added), "ny konsert", "nye konserter"), src_txt))
-            hl = [h.strip() for h in (highlights or "").split(";") if h.strip()]
+            hl = not_fav_hl(highlights)
             if not hl:
                 big = sorted(added, key=lambda a: (0 if a["venue"] + "|" + a["city"] in PRIORITY else 1,
                                                     BIG_CITIES.index(a["city"]) if a["city"] in BIG_CITIES else 99, a["date"]))
@@ -1068,8 +958,6 @@ def cmd_finish(failed, highlights):
         secs.append({"t": "Festivaler", "items": fest_lines})
     if pos_lines:
         secs.append({"t": "Spillesteder", "items": pos_lines})
-    if st.get("fixes"):
-        secs.append({"t": "Rettet", "items": list(st["fixes"])})
     fl = [x.strip() for x in (failed or "").split(";") if x.strip()]
     if fl:
         secs.append({"t": "Kunne ikke sjekkes", "items": fl})
@@ -1162,12 +1050,8 @@ def cmd_finish(failed, highlights):
         die("skriptsjekk feilet – artifact.html er IKKE klar: " + msg)
 
     print("artifact.html klar (%s). %s" % (stamp, msg))
-    print("HEAD: " + head)
-    print("MELDING:")
-    print("\n".join(["- " + s_["t"] + ": " + " | ".join(s_["items"]) for s_ in secs]) or "- Ingen endringer")
-    print("Totalt: %d konserter, %d festivaler" % (len(d["DATA"]), len(d["FESTS"])))
     # The daily message, ready to copy (the run adds only the last «Konsertkalender Norge: …» line)
-    hl_msg = [h.strip() for h in (highlights or "").split(";") if h.strip()]
+    hl_msg = not_fav_hl(highlights)
     if added and not hl_msg:
         hl_msg = [i[6:] for i in next((x["items"] for x in secs if x["t"] == "Nye konserter"), []) if i.startswith("Bl.a. ")][:1]
     m = ["**%s**" % head, ""]
@@ -1201,20 +1085,6 @@ def cmd_finish(failed, highlights):
     print("MELDINGSTEKST (kopier ordrett, legg til siste linje «Konsertkalender Norge: …»):")
     print("\n".join(m))
     print("SLUTT PÅ MELDINGSTEKST")
-    if fav_items and fav_file().get("push") is False:
-        print("Push-varsel er slått av i kalenderens innstillinger, så det sendes ikke.")
-        print("VARSEL: (ingen)")
-    elif fav_items:
-        names = []
-        for i in fav_items:
-            nm = re.sub(r"^\S+\s+", "", i)
-            nm = nm.split(":", 1)[1].strip() if nm.startswith(tuple(v.split("|")[0] for v in fav_file()["venues"])) and ":" in nm else nm
-            names.append(re.sub(r"\s*\(.*$", "", nm))
-        uniq = list(dict.fromkeys(names))
-        txt = ", ".join(uniq[:4]) + (" og %d til" % (len(uniq) - 4) if len(uniq) > 4 else "")
-        print("VARSEL: Konsertkalender: %s fra favorittene – %s" % (pl(len(fav_items), "nyhet", "nyheter"), txt))
-    else:
-        print("VARSEL: (ingen)")
 
 
 def cmd_known(args):
@@ -1268,8 +1138,6 @@ def main(a):
         cmd_status()
     elif c == "known" and len(a) >= 2:
         cmd_known(a[1:])
-    elif c == "venues":
-        cmd_venues()
     elif c == "positions" and len(a) == 2:
         cmd_positions(a[1])
     elif c == "geocode" and len(a) in (1, 3) and (len(a) == 1 or a[1] == "--addresses"):
