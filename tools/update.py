@@ -101,8 +101,8 @@ VENUE_TOWN = {"unity arena": "Fornebu", "ullensaker kulturhus": "Jessheim", "mar
 VENUE_NAME = {"drenga stova": "Drengastova"}  # Gamle Prestegården, Prestanesvegen 35, Storebø (Austevoll)
 # same, but only when the source gives this town (the venue name is too common to move everywhere)
 VENUE_TOWN_AT = {("kaien", "Førde"): "Sveio", ("hangaren", "Oslo"): "Fornebu"}  # Kaien café, Tingvegen 74, Førde i Sveio
-# preference when two NEW rows are the same concert: venue/organiser sites (0) > Eventworld > Songkick > TicketCo
-PREF = {"Eventworld": 1, "Songkick": 2, "TicketCo": 3}
+# preference when two NEW rows are the same concert: venue/organiser sites (0) > Songkick > TicketCo
+PREF = {"Songkick": 1, "TicketCo": 2}
 TRIBUTE_RE = re.compile(r"tribute|hyllest|candlelight", re.I)
 # film, game and TV music is NOT tribute, also when it is a Candlelight show
 FILM_RE = re.compile(r"hans zimmer|lord of the rings|ringenes herre|hobbit|joe hisaishi|ghibli|star wars|harry potter|"
@@ -861,9 +861,9 @@ def cmd_finish(failed, highlights):
     trib = [a for a in added if is_trib(a["artist"], a["tribute"])]
     by_src = {}
     for a in added:
-        s = a["src"] if a["src"] in ("Eventworld", "Songkick", "TicketCo", "Fever") else "spillesteder og arrangører"
+        s = a["src"] if a["src"] in ("Songkick", "TicketCo", "Fever") else "spillesteder og arrangører"
         by_src[s] = by_src.get(s, 0) + 1
-    order = ["Songkick", "TicketCo", "Fever", "Eventworld", "spillesteder og arrangører"]
+    order = ["Songkick", "TicketCo", "Fever", "spillesteder og arrangører"]
     src_txt = ", ".join("%d fra %s" % (by_src[s], s) for s in sorted(by_src, key=lambda s: (-by_src[s], order.index(s))))
     prio = [a for a in added if a["venue"] + "|" + a["city"] in PRIORITY]
     fest_lines, fest_head = [], []
