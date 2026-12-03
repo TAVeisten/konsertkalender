@@ -28,8 +28,14 @@ h1 span{color:var(--accent)}
 .startip span{color:var(--star);font-size:1.15em}.qhits{position:absolute;right:50px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--blue);pointer-events:none;white-space:nowrap}#q.hashits{padding-right:128px}#q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}.qclr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:var(--chip);color:var(--ink);font:600 17px/1 var(--body);cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}#q.hashits~.qclr{display:flex}body.qfocus #out{min-height:100vh}
 .updated{color:var(--muted);font-size:14px}
 .updated b{color:var(--ink);font-weight:600}
-/* «Siden lastet» rett under «Sist oppdatert», uten den vanlige avstanden i toppfeltet */
-.updated+.updated{margin-top:-5px}
+/* «Oppdater nå» til venstre for «Oppdatert» og «Siden lastet» (som på Kinoprogram Drammen); dato med årstall og klokkeslett på én linje */
+.umeta{display:flex;align-items:center;gap:10px}
+.umeta .ustat{flex:1 1 auto;min-width:0;line-height:1.4}
+.umeta .updated{font-size:13px}
+.refresh{flex:none;background:var(--chip);border:0;border-radius:8px;padding:6px 8px;font:600 13.5px var(--body);color:var(--ink);cursor:pointer}
+.refresh:hover,.refresh:focus-visible{filter:brightness(.95);outline:none}
+.refresh[disabled]{opacity:.6;cursor:default}
+@media (max-width:389px){.umeta .updated{font-size:12px}.refresh{font-size:12.8px;padding:6px 7px}}
 .news{background:var(--surface);border:1px solid var(--line);padding:10px 12px 10px 14px;border-radius:8px;font-size:14px;line-height:1.4;cursor:pointer;max-width:70ch;margin-top:4px;display:flex;align-items:flex-end;gap:12px}
 .news{flex-wrap:wrap;row-gap:2px}
 .news>.nt{flex:1 1 0;min-width:0}
@@ -318,8 +324,9 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
     <div id="gearPanel" class="panel gearpanel" hidden><h2>Innstillinger</h2><p>Når denne er på, vises hver artist som spiller på en festival som en egen konsert i listen, på dagen de spiller. Slå den av for å se bare vanlige konserter. Festivalene finner du alltid under Festivaler.</p></div>
     <h1>Konsert<span>kalender</span></h1>
     <p class="sub">Kommende konserter med hovedvekt på Oslo- og Drammensområdet, Bergen og Trondheim. <b class="startip">Trykk <span aria-hidden="true">☆</span> på det du vil få med deg.</b></p>
-    <div class="updated">Sist oppdatert <b id="upd">onsdag 02.12.2026 kl. 08:03:17</b></div>
-    <div class="updated">Siden lastet kl. <b id="loaded"></b></div><script>(function(){/* Bare dato og klokkeslett i fet skrift, som på de andre sidene */var u=document.getElementById("upd"),m=u&&/^(.*?) kl\. (.+)$/.exec(u.textContent.trim());if(m){var s=document.createElement("span"),a=document.createElement("b"),c=document.createElement("b");a.textContent=m[1];c.textContent=m[2].replace(/\./g,":");s.append(a," kl. ",c);u.replaceWith(s);}var e=document.getElementById("loaded");if(e)e.textContent=new Date().toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"Europe/Oslo"});})();</script>
+    <div class="umeta"><button class="refresh" id="refreshBtn" type="button">Oppdater nå</button><div class="ustat">
+    <div class="updated">Oppdatert <b id="upd">02.12.2026 kl. 08:03:17</b></div>
+    <div class="updated">Siden lastet kl. <b id="loaded"></b></div></div></div><script>/* Oppdater nå: henter siden på nytt fra serveren (den daglige oppdateringen kjører som før) */document.getElementById("refreshBtn").addEventListener("click",function(){this.disabled=true;fetch(location.href,{cache:"reload"}).catch(function(){}).then(function(){location.reload();});});(function(){/* Bare dato og klokkeslett i fet skrift, som på de andre sidene */var u=document.getElementById("upd"),m=u&&/^(.*?) kl\. (.+)$/.exec(u.textContent.trim());if(m){var s=document.createElement("span"),a=document.createElement("b"),c=document.createElement("b");a.textContent=m[1];c.textContent=m[2].replace(/\./g,":");s.append(a," kl. ",c);u.replaceWith(s);}var e=document.getElementById("loaded");if(e)e.textContent=new Date().toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"Europe/Oslo"});})();</script>
     <div class="news" id="news" role="button" tabindex="0" aria-expanded="false" title="Trykk for å se hele"><span class="nl">Nytt i dag</span><span class="nt" id="sum">24 nye konserter · 1 tributekonsert</span></div>
   </header>
 
@@ -1343,7 +1350,7 @@ render();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="516b4d33935f"; let busy=false;
+<script>(function(){ const BUILD="d1f33b808f20"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };

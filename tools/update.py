@@ -114,7 +114,6 @@ FILM_RE = re.compile(r"hans zimmer|lord of the rings|ringenes herre|hobbit|joe h
 def is_trib(artist, flag=False):
     """A tribute concert: marked by the source or named like one, but never film/game/TV music."""
     return (bool(flag) or bool(TRIBUTE_RE.search(artist or ""))) and not FILM_RE.search(artist or "")
-WEEKDAYS = ["mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"]
 MONTHS = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"]
 CONSTS = ["DATA", "SOURCES", "VENUE_POS", "VENUE_URL", "CITY", "HOMES", "FESTS", "SUMMARY", "FAVS", "ADDED"]
 DAY0 = date(2026, 1, 1)  # day numbers in ADDED count from here
@@ -1036,7 +1035,7 @@ def cmd_finish(failed, highlights):
     d["FAVS"] = fav_file()  # the Claude app shows the favourites as they are this morning
 
     n = now()
-    stamp = "%s %s kl. %s" % (WEEKDAYS[n.weekday()], n.strftime("%d.%m.%Y"), n.strftime("%H:%M:%S"))
+    stamp = "%s kl. %s" % (n.strftime("%d.%m.%Y"), n.strftime("%H:%M:%S"))
     write_page(lines, idx, d, OUT)
     s = open(OUT, encoding="utf-8").read()
     esc = head.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
