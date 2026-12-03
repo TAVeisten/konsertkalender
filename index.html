@@ -413,6 +413,10 @@ FESTS.forEach(x=>{ (x.lineup||[]).forEach(a=>{
 const allGigs=gigs.concat(festGigs).sort((a,b)=>a.date.localeCompare(b.date)||a.city.localeCompare(b.city,"nb")||a.artist.localeCompare(b.artist,"nb"));
 
 function store(k,v){ try{ v===undefined ? null : localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+/* én GitHub-nøkkel for alle sidene på taveisten.github.io (tav-ghtoken); nøkler under de gamle navnene flyttes hit */
+(function(){ try{ const ls = localStorage, old = ["kk-ghtoken","mfs-ghtoken","kino-ghtoken"];
+  if(!ls.getItem("tav-ghtoken")) for(const k of old){ const v = ls.getItem(k); if(v && JSON.parse(v)){ ls.setItem("tav-ghtoken", v); break; } }
+  old.forEach(k => ls.removeItem(k)); }catch(e){} })();
 function load(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 
 let favs = new Set(load("kk-favs",[]));
@@ -428,7 +432,7 @@ const symHit=(name,k)=>{ if(/[\p{L}\p{N}]/u.test(k)) return false; const r=Strin
 const nV=x=>String(x||"").normalize("NFKC").toLowerCase().trim();
 const favA=new Map(), favV=new Map(), favAc=new Map();
 const cmpA=x=>nA(x).replace(/ /g,"");
-let favToken=load("kk-ghtoken",""), favBase=favToken?load("kk-favbase",null):null, favPending=load("kk-pending",[]), favErr="", favSynced=load("kk-synced",""), favPulled=0;
+let favToken=load("tav-ghtoken",""), favBase=load("kk-favbase",null), favPending=load("kk-pending",[]), favErr="", favSynced=load("kk-synced",""), favPulled=0;
 // Claude app: shows the shared favourites as they were at the morning update (FAVS, written by the daily run).
 // Stars, hearts and pins are all marked on the website only; the Claude app just shows them (read-only).
 const FAV_APP=!FAV_WEB&&typeof FAVS==="object"&&FAVS?FAVS:null;
@@ -742,18 +746,18 @@ function favUi(){ const box=document.getElementById("favSync"); if(!box) return;
   const row=el("div","pprow"), inp=document.createElement("input"); inp.type="password"; inp.autocomplete="off"; inp.spellcheck=false; inp.placeholder="Lim inn GitHub-nøkkel"; inp.setAttribute("aria-label","GitHub-nøkkel");
   const go=el("button","ppgo","Lagre"); go.type="button"; row.append(inp,go);
   const err=el("p","pperr",""); err.setAttribute("role","status");
-  const help=el("p","pphelp"); help.innerHTML='Lag nøkkelen på <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com</a>: velg bare repoet <b>konsertkalender</b> og tilgangen <b>Contents: Read and write</b>. Bruk samme nøkkel på mobil og Mac.';
-  const rm=el("button","linkbtn","Fjern nøkkelen fra denne enheten"); rm.type="button"; rm.style.justifySelf="start";
+  const help=el("p","pphelp"); help.innerHTML='Én nøkkel gjelder alle sidene dine. Lag eller rediger den på <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">github.com</a>: velg repoene <b>konsertkalender</b> og <b>TAVeisten.github.io</b> og tilgangene <b>Contents: Read and write</b> og <b>Actions: Read and write</b>. Lim den inn én gang på hver enhet.';
+  const rm=el("button","linkbtn","Fjern nøkkelen fra denne enheten (alle sidene)"); rm.type="button"; rm.style.justifySelf="start";
   box.append(row,err,help,rm); gp.appendChild(box);
   go.addEventListener("click",async()=>{ const tk=inp.value.trim(); if(!tk) return;
     if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(tk)){ err.textContent="Det ser ikke ut som en GitHub-nøkkel. Den begynner med github_pat_."; return; }
     go.disabled=true; err.textContent="Sjekker nøkkelen …";
-    try{ const r=await ghFetch("GET",null,tk); if(r.status===401||r.status===403){ err.textContent="GitHub godtok ikke nøkkelen. Sjekk at du kopierte hele, og at den gjelder konsertkalender."; return; }
-      favToken=tk; store("kk-ghtoken",tk); inp.value=""; err.textContent=""; favErr=""; await favSync(); }
+    try{ const r=await ghFetch("GET",null,tk); if(r.status===401||r.status===403){ err.textContent="GitHub godtok ikke nøkkelen. Sjekk at du kopierte hele, og at den gjelder repoet konsertkalender."; return; }
+      favToken=tk; store("tav-ghtoken",tk); inp.value=""; err.textContent=""; favErr=""; await favSync(); }
     catch(e){ err.textContent="Fikk ikke kontakt med GitHub. Prøv igjen."; }
     finally{ go.disabled=false; } });
   inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } });
-  rm.addEventListener("click",()=>{ favToken=""; store("kk-ghtoken",""); favPending=[...favA.values()].map(k=>({t:"a",k,on:true})).concat([...favV.values()].map(k=>({t:"v",k,on:true}))); store("kk-pending",favPending); favBase=null; store("kk-favbase",null); favApply(); favUi(); render(); }); // keep what is marked, now only on this device
+  rm.addEventListener("click",()=>{ favToken=""; store("tav-ghtoken",""); favPending=[...favA.values()].map(k=>({t:"a",k,on:true})).concat([...favV.values()].map(k=>({t:"v",k,on:true}))); store("kk-pending",favPending); favBase=null; store("kk-favbase",null); favApply(); favUi(); render(); }); // keep what is marked, now only on this device
   favUi();
   if(FAV_WEB){ if(favToken) setTimeout(favSync,50); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&Date.now()-favPulled>20000) favSync(); }); }
 })();
@@ -1339,7 +1343,7 @@ render();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="132a6773561b"; let busy=false;
+<script>(function(){ const BUILD="516b4d33935f"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
