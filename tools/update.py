@@ -61,8 +61,6 @@ CHECKLIST = [
     "Øyafestivalen", "Tons of Rock", "Piknik i Parken", "Inferno Metal Festival", "by:Larm", "Oslo World",
     "Oslo Jazzfestival", "Musikkfest Oslo", "Ultima", "Oslo Kammermusikkfestival", "Drøbak Havnefestival",
     "OverOslo", "Dølajazz", "Kongsberg Jazzfestival", "Ypsilon", "Asker Live", "Bærum Jazzfestival",
-    "Bergenfest", "Festspillene i Bergen", "Nattjazz", "Borealis", "Beyond the Gates", "Feelings",
-    "Pstereo", "Olavsfestdagene", "Trondheim Jazzfestival", "Trondheim Calling", "NEON",
     "Nye festivaler i fokusområdene",
     "Lier", "Tranby", "Svelvik", "Sande", "Mjøndalen", "Hokksund", "Kongsberg",
     "Asker", "Røyken", "Sandvika", "Bærum",
@@ -87,12 +85,14 @@ FYLKER = ["Oslo", "Akershus", "Buskerud", "Østfold", "Vestfold", "Telemark", "A
           "Møre og Romsdal", "Trøndelag", "Nordland", "Troms", "Finnmark", "Innlandet"]
 PRIORITY = {"Rockefeller|Oslo", "John Dee|Oslo", "Sentrum Scene|Oslo", "Oslo Spektrum|Oslo", "Unity Arena|Fornebu",
             "Union Scene|Drammen", "Kometen|Drammen", "Ekebergsletta|Oslo", "Valle Hovin|Oslo"}
-# the user's focus areas (Oslo, Asker, Bærum, Drammen area, Kongsberg, Bergen, Trondheim).
+# the user's focus areas (Oslo, Asker, Bærum, Drammen area, Kongsberg). Festivals are kept only in these towns
+# and in FEST_EXTRA_TOWNS (Drøbak Havnefestival, Dølajazz).
 # Position rule: a concert whose venue has no position is always removed, in every
 # town. Only favourite artists and favourite venues are kept, and their position must be found first (see fav_nopos).
 FOCUS_TOWNS = {"Oslo", "Fornebu", "Asker", "Bærum", "Sandvika", "Østerås", "Bekkestua", "Stabekk", "Lysaker", "Høvik",
                "Heggedal", "Slemmestad", "Sætre", "Røyken", "Hurum", "Holmsbu", "Tofte", "Spikkestad", "Drammen", "Svelvik",
-               "Mjøndalen", "Lier", "Tranby", "Sande", "Hokksund", "Vestfossen", "Kongsberg", "Jondalen", "Bergen", "Trondheim"}
+               "Mjøndalen", "Lier", "Tranby", "Sande", "Hokksund", "Vestfossen", "Kongsberg", "Jondalen"}
+FEST_EXTRA_TOWNS = {"Drøbak", "Lillehammer"}
 BIG_CITIES = ["Oslo", "Drammen", "Bergen", "Trondheim", "Stavanger", "Kristiansand", "Fornebu"]
 # venues that sources list under the wrong town
 VENUE_TOWN = {"unity arena": "Fornebu", "ullensaker kulturhus": "Jessheim", "martins pub": "Lillestrøm",
@@ -160,9 +160,16 @@ NOT_CONCERT_AT = {"union scene": ["hanswilhelmsteinfeld", "erikafatland", "ingva
                                   "reform94", "standup"]}
 # festivals outside the focus areas: neither the festival nor its acts are added
 SKIP_FESTIVALS = ["palmesus", "liverpoolfestivalen", "treungen festival", "rakfiskfestivalen", "smeltedigelen",
-                  "slottsfjell", "polaria music fest", "ålesund live", "hamar open air", "vaulen open air"]
+                  "slottsfjell", "polaria music fest", "ålesund live", "hamar open air", "vaulen open air",
+                  "bergenfest", "festspillene i bergen", "nattjazz", "borealis", "beyond the gates", "pstereo",
+                  "olavsfestdagene", "trondheim jazzfestival", "trondheim calling", "caerimonia nidrosi"]
 # Candlelight shows that are not added
 FEVER_SKIP_RE = re.compile(r"vivaldi|disney|christmas classics|valentine|classical romance", re.I)
+
+
+def fest_in_focus(city):
+    """Festivals are kept only in the focus areas and the extra festival towns; a festival with no town counts as Oslo."""
+    return (city or "Oslo") in FOCUS_TOWNS | FEST_EXTRA_TOWNS
 
 
 def not_concert(artist, venue):
@@ -407,7 +414,7 @@ def cmd_add(path):
         if not all(nf.get(x) for x in ("name", "start", "end")):
             rep["bad"].append("festival mangler name/start/end: %s" % nf.get("name"))
             continue
-        if any(x in nf["name"].lower() for x in SKIP_FESTIVALS):
+        if any(x in nf["name"].lower() for x in SKIP_FESTIVALS) or not fest_in_focus(nf.get("city")):
             rep.setdefault("festskip", []).append("%s (festival utenfor fokusområdene)" % nf["name"])
             continue
         lu = []
@@ -845,7 +852,7 @@ def cmd_finish(failed, highlights):
         print("Fjernet %d konserter uten posisjon på spillestedet" % nopos_removed)
     print_fav_nopos(d)
     fests_gone = [f["name"] for f in d["FESTS"] if f["end"] < t]
-    d["FESTS"] = [f for f in d["FESTS"] if f["end"] >= t]
+    d["FESTS"] = [f for f in d["FESTS"] if f["end"] >= t and fest_in_focus(f["city"])]
     d["DATA"].sort(key=lambda r: (r[0], r[3].lower(), r[1].lower()))
     d["FESTS"].sort(key=lambda f: (f["start"], f["name"]))
     ks = venue_keys(d)
