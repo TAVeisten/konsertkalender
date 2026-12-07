@@ -347,7 +347,7 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
       <label class="fld" for="dist"><span>Avstand</span><select id="dist"><option value="">Avstand</option><option value="1">Innen 1 km</option><option value="5">Innen 5 km</option><option value="10">Innen 10 km</option><option value="25">Innen 25 km</option><option value="50">Innen 50 km</option><option value="100">Innen 100 km</option><option value="200">Innen 200 km</option></select></label>
     </div>
     <div class="chips" id="pins"></div>
-    <div class="nullrow" id="nullRow" hidden><button type="button" class="nullbtn" id="nullBtn">Nullstill filtre</button></div>
+    <div class="nullrow" id="nullRow" hidden><button type="button" class="nullbtn" id="nullBtn">Nullstill alt</button></div>
     <div class="status">
       <span id="count"></span>
       <span class="home"><span id="homeLbl">Nær meg:</span><button id="homeBtn" class="selbtn homebtn" type="button" aria-haspopup="true" aria-expanded="false" aria-labelledby="homeLbl homeBtn">Velg hjemsted</button><div id="homePanel" class="panel homepanel" hidden></div><select id="home" hidden aria-hidden="true" tabindex="-1"><option value="">Velg hjemsted</option></select><span id="locmsg" class="locmsg" role="status"></span></span>
@@ -940,7 +940,7 @@ $("genre").addEventListener("change",e=>{state.genre=e.target.value; render();})
 $("dist").addEventListener("change",e=>{state.dist=e.target.value; render();});
 // «Alle» on the Sted / Sjanger / Avstand line: clears those three (and a venue picked under Sted), leaves the line above alone
 $("selAll").addEventListener("click",()=>{ state.place=""; state.venue=""; state.genre=""; state.dist=""; $("genre").value=""; $("dist").value=""; render(); });
-// «Nullstill filtre»: søk, tidsrom, sted, sjanger, avstand, favorittfiltrene og valgt spillested eller artist tilbake til alle konserter
+// «Nullstill alt»: søk, tidsrom, sted, sjanger, avstand, favorittfiltrene og valgt spillested eller artist tilbake til alle konserter
 $("nullBtn").addEventListener("click",()=>{ state.q=""; $("q").value=""; state.when="all"; state.from=state.to=""; $("from").value=$("to").value="";
   state.place=state.venue=state.artist=state.genre=state.dist=""; $("genre").value=""; $("dist").value=""; state.fS=state.fA=state.fV=state.fN=false; closeFav(); render(); $("q").blur(); });
 // pointerdown would blur the search field and move the filter bar before the click lands
