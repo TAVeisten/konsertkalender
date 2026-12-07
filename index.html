@@ -158,6 +158,9 @@ header.mast{position:relative}
 .range{font-size:13px;font-weight:600;color:var(--blue);margin-top:2px}
 .tab{font:inherit;font-weight:600;font-size:14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:6px 10px 8px;cursor:pointer}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--blue)}
+.nullrow{display:flex;justify-content:flex-end;margin:6px 0 2px}
+.nullrow[hidden]{display:none}
+.nullbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
 .status{font-size:16px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:nowrap;align-items:baseline;min-width:0}
 .status b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:22px;font-weight:800}
 #count{font-weight:600;color:var(--ink);white-space:nowrap;flex:0 0 auto}
@@ -338,12 +341,13 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
       <label for="to">Til</label><input id="to" type="date">
     </div>
     <div class="selects">
-      <div class="sel1"><button id="selAll" class="chip selall" type="button" aria-pressed="true" title="Nullstill sted, sjanger og avstand">Alle</button>
+      <div class="sel1">
       <div class="fld pwrap"><span id="placeLbl">Sted</span><button id="placeBtn" class="selbtn" type="button" aria-haspopup="true" aria-expanded="false" aria-labelledby="placeLbl placeBtn">Sted</button><div id="placePanel" class="panel placepanel" hidden></div></div></div>
       <label class="fld" for="genre"><span>Sjanger</span><select id="genre"><option value="">Sjanger</option></select></label>
       <label class="fld" for="dist"><span>Avstand</span><select id="dist"><option value="">Avstand</option><option value="1">Innen 1 km</option><option value="5">Innen 5 km</option><option value="10">Innen 10 km</option><option value="25">Innen 25 km</option><option value="50">Innen 50 km</option><option value="100">Innen 100 km</option><option value="200">Innen 200 km</option></select></label>
     </div>
     <div class="chips" id="pins"></div>
+    <div class="nullrow" id="nullRow" hidden><button type="button" class="nullbtn" id="nullBtn">Nullstill filtre</button></div>
     <div class="status">
       <span id="count"></span>
       <span class="home"><span id="homeLbl">Nær meg:</span><button id="homeBtn" class="selbtn homebtn" type="button" aria-haspopup="true" aria-expanded="false" aria-labelledby="homeLbl homeBtn">Velg hjemsted</button><div id="homePanel" class="panel homepanel" hidden></div><select id="home" hidden aria-hidden="true" tabindex="-1"><option value="">Velg hjemsted</option></select><span id="locmsg" class="locmsg" role="status"></span></span>
@@ -977,7 +981,11 @@ function parseLoc(t){ t=String(t||"").replace(/[°º]/g," ");
 $("genre").addEventListener("change",e=>{state.genre=e.target.value; render();});
 $("dist").addEventListener("change",e=>{state.dist=e.target.value; render();});
 // «Alle» on the Sted / Sjanger / Avstand line: clears those three (and a venue picked under Sted), leaves the line above alone
-$("selAll").addEventListener("click",()=>{ state.place=""; state.venue=""; state.genre=""; state.dist=""; $("genre").value=""; $("dist").value=""; render(); });
+// «Nullstill filtre»: søk, tidsrom, sted, sjanger, avstand, favorittfiltrene og valgt spillested eller artist tilbake til alle konserter
+$("nullBtn").addEventListener("click",()=>{ state.q=""; $("q").value=""; state.when="all"; state.from=state.to=""; $("from").value=$("to").value="";
+  state.place=state.venue=state.artist=state.genre=state.dist=""; $("genre").value=""; $("dist").value=""; state.fS=state.fA=state.fV=state.fN=false; closeFav(); render(); $("q").blur(); });
+// pointerdown would blur the search field and move the filter bar before the click lands
+$("nullBtn").addEventListener("pointerdown",e=>e.preventDefault());
 $("home").addEventListener("change",e=>{ state.home=e.target.value; store("kk-home",state.home); savePrefs(); render();});
 if((state.home==="__me"&&!meLoc)||(state.home==="__gps"&&!gpsLoc)){ state.home=""; $("home").value=""; }
 $("q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase(); render();});
@@ -1182,7 +1190,7 @@ function render(){
   if(state.artist){ const b=el("button","chip pin","Artist: "+state.artist+"  ✕"); b.type="button"; b.dataset.k="artist"; pins.appendChild(b);
     const on=isFavA(state.artist); const f=el("button","chip pinfav",on?"♥ Favorittartist":"♡ Gjør til favoritt"); f.type="button"; f.dataset.fa=state.artist; f.setAttribute("aria-pressed",String(on)); pins.appendChild(f); }
   pins.hidden=!pins.children.length;
-  $("selAll").setAttribute("aria-pressed",String(!state.place&&!state.venue&&!state.genre&&!state.dist));
+  $("nullRow").hidden=!(state.q||state.when!=="all"||state.place||state.venue||state.artist||state.genre||state.dist||favAny());
   out.replaceChildren();
   if(state.view==="cal") return renderCal();
   if(state.view==="fests") return renderFests();
@@ -1343,7 +1351,7 @@ render();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="a08e96c2fb23"; let busy=false;
+<script>(function(){ const BUILD="7238e230dd26"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
