@@ -1,4 +1,5 @@
 <!doctype html><html lang="no"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#D23347"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Konserter"><meta name="mobile-web-app-capable" content="yes"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}mark.q{background:#dbeafe;color:inherit;border-radius:2px;padding:0 1px}
+.bar.sok #when,.bar.sok #dates,.bar.sok .selects,.bar.sok #pins{display:none}
 </style></head><body>
 <title>Konsertkalender Norge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1004,7 +1005,10 @@ out.addEventListener("click",e=>{
 
 function el(tag,cls,text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
 
+/* Søket leter i alle kommende konserter og festivalartister, uansett tidsrom og filtre */
 function filtered(opts={}){
+  if(state.q) return allGigs.filter(g => g.end>=todayStr &&
+    (state.view==="venues" ? g.venue+" "+g.city+" "+g.county : state.view==="artists" ? g.artist : g.artist+" "+g.venue+" "+g.city+" "+g.county).toLowerCase().includes(state.q));
   const [f,t] = opts.ignoreDate ? [todayStr,"9999-12-31"] : windowFor(state.when);
   const maxD = state.dist && homePos() ? Number(state.dist) : null;
   return ((state.showFest||opts.withFest||state.artist) ? allGigs : gigs).filter(g =>
@@ -1014,7 +1018,6 @@ function filtered(opts={}){
     (!state.venue || g.venue+"|"+g.city===state.venue) &&
     (!state.artist || g.artist===state.artist) &&
     favOk(g) &&
-    (!state.q || (state.view==="venues" ? g.venue+" "+g.city+" "+g.county : state.view==="artists" ? g.artist : g.artist+" "+g.venue+" "+g.city+" "+g.county).toLowerCase().includes(state.q)) &&
     (maxD===null || (distOf(g)??1e9) <= maxD)
   );
 }
@@ -1280,15 +1283,17 @@ const SUMMARY = {"head": "8 nye konserter · 1 nyhet fra favorittene · Middel B
 })();
 render();
 
-/* Mens du søker: treffordene markeres i lista, og en tom liste sier «Ingen treff på «…»» */
+/* Mens du søker: tidsrom, sted, sjanger, avstand og favorittfilteret er borte, treffordene markeres i lista, og en tom liste sier «Ingen treff på «…»» */
 const render0 = render;
 render = function(){ render0();
-  const q = ($("q").value || "").trim(); if(!q) return;
+  const q = ($("q").value || "").trim();
+  document.querySelector(".bar").classList.toggle("sok", !!q);
+  if(!q) return;
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const re = new RegExp("(" + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
   out.querySelectorAll(".empty").forEach(e => e.textContent = "Ingen treff på «" + q + "».");
   const tw = document.createTreeWalker(out, NodeFilter.SHOW_TEXT), ns = []; let n;
-  while((n = tw.nextNode())){ re.lastIndex = 0; if(!n.parentElement.closest("mark,button,select,h2,.calhead,.dow") && re.test(n.nodeValue)) ns.push(n); }
+  while((n = tw.nextNode())){ re.lastIndex = 0; if(!n.parentElement.closest("mark,select,h2,.calhead,.dow,.ftog,.tix") && re.test(n.nodeValue)) ns.push(n); }
   ns.forEach(n => { const f = document.createDocumentFragment(); n.nodeValue.split(re).forEach((part, i) => { if(i % 2){ const m = document.createElement("mark"); m.className = "q"; m.textContent = part; f.appendChild(m); } else if(part) f.appendChild(document.createTextNode(part)); }); n.replaceWith(f); });
 };
 </script>
