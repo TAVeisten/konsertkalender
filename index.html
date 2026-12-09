@@ -1,4 +1,5 @@
-<!doctype html><html lang="no"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#D23347"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Konserter"><meta name="mobile-web-app-capable" content="yes"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="no"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#D23347"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Konserter"><meta name="mobile-web-app-capable" content="yes"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}mark.q{background:#dbeafe;color:inherit;border-radius:2px;padding:0 1px}
+</style></head><body>
 <title>Konsertkalender Norge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Work+Sans:wght@400;500;600&display=swap">
@@ -1278,6 +1279,18 @@ const SUMMARY = {"head": "8 nye konserter · 1 nyhet fra favorittene · Middel B
   n.addEventListener("keydown",e=>{ if(e.target!==n) return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tog(); } });
 })();
 render();
+
+/* Mens du søker: treffordene markeres i lista, og en tom liste sier «Ingen treff på «…»» */
+const render0 = render;
+render = function(){ render0();
+  const q = ($("q").value || "").trim(); if(!q) return;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const re = new RegExp("(" + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+  out.querySelectorAll(".empty").forEach(e => e.textContent = "Ingen treff på «" + q + "».");
+  const tw = document.createTreeWalker(out, NodeFilter.SHOW_TEXT), ns = []; let n;
+  while((n = tw.nextNode())){ re.lastIndex = 0; if(!n.parentElement.closest("mark,button,select,h2,.calhead,.dow") && re.test(n.nodeValue)) ns.push(n); }
+  ns.forEach(n => { const f = document.createDocumentFragment(); n.nodeValue.split(re).forEach((part, i) => { if(i % 2){ const m = document.createElement("mark"); m.className = "q"; m.textContent = part; f.appendChild(m); } else if(part) f.appendChild(document.createTextNode(part)); }); n.replaceWith(f); });
+};
 </script>
 
 <script>(function(){ const h=document.querySelector(".mast h1"); if(!h) return;
