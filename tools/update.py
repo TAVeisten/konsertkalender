@@ -289,7 +289,24 @@ def fest_key(f):
 
 # ---------- commands ----------
 
+def site_in_step(path):
+    """index.html must be exactly what build_site.py makes from the master copy; anything else is work done
+    straight on the website, which the next build would wipe out."""
+    site = os.path.join(ROOT, "index.html")
+    if not os.path.exists(site):
+        return
+    os.makedirs(KK, exist_ok=True)
+    tmp = os.path.join(KK, "site_check.html")
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_site.py"), path, tmp], check=True,
+                   capture_output=True)
+    if open(tmp, encoding="utf-8").read() != open(site, encoding="utf-8").read():
+        die("STOPP: index.html har endringer som ikke finnes i artifact.html, og de ville forsvunnet ved neste bygg.\n"
+            "Ikke fortsett og ikke bygg siden. Avslutt med «Konsertkalender Norge: IKKE oppdatert <dato> kl. <tid> – "
+            "nettsiden har endringer som mangler i hovedkopien (artifact.html)».")
+
+
 def cmd_start(path):
+    site_in_step(path)
     lines, idx, d = read_page(path)
     os.makedirs(KK, exist_ok=True)
     shutil.copyfile(path, PAGE)
