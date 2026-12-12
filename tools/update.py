@@ -356,6 +356,8 @@ def cmd_add(path):
             rep["bad"].append("rad mangler dato/artist/sted/by: %s" % json.dumps(raw[:4], ensure_ascii=False))
             continue
         artist, venue, city = str(artist).strip(), str(venue).strip(), str(city).strip()
+        if is_trib(artist, trib) and not FAV_TRIB_RE.search(artist):
+            artist += " (tribute)"  # the page knows tributes only by their name
         if dt < t:
             rep["past"] += 1
             continue
@@ -728,7 +730,8 @@ def load_favs():
 
 
 def fav_artist(name, arts):
-    """Same rule as the page: same name, or the favourite's name as whole words inside a longer act name."""
+    """Same rule as the page: same name, or the favourite's name as whole words inside a longer act name
+    (for a non-tribute act only before a spaced dash: "Duo Jatekok – Rammstein on the Beach" is not Rammstein)."""
     n = fav_words(name)
     c = n.replace(" ", "")  # "a-ha" = "aha": the whole name written with or without spaces/dashes
     if any(k == n or k.replace(" ", "") == c for k in arts):
@@ -739,7 +742,7 @@ def fav_artist(name, arts):
         return True
     # a tribute concert counts only for the tribute band itself, never for the artist it pays tribute to
     tr = bool(FAV_TRIB_RE.search(str(name)))
-    t = own_name(name) if tr else n
+    t = own_name(name) if tr else fav_words(re.split(r"\s+[–-]\s+", str(name))[0])
     if not t:
         return False
     s, tc = " " + t + " ", t.replace(" ", "")
