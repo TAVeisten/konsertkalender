@@ -1062,6 +1062,7 @@ def cmd_finish(failed, highlights):
 
     n = now()
     stamp = "%s kl. %s" % (n.strftime("%d.%m.%Y"), n.strftime("%H:%M:%S"))
+    d["SUMMARY"]["at"] = n.strftime("%Y-%m-%dT%H:%M")  # when «Nytt i dag» was written, shown in the box heading
     write_page(lines, idx, d, OUT)
     s = open(OUT, encoding="utf-8").read()
     esc = head.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
