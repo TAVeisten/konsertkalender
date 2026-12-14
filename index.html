@@ -96,7 +96,6 @@ h1 span{color:var(--accent)}
 input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
 #q{flex:1 1 220px;font-size:16px;padding:12px 12px 12px 40px;border:2px solid var(--muted);border-radius:10px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237A8592' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
 #q:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px var(--blue-bg)}
-#q::placeholder{color:var(--muted)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #q{background-color:#202B38}}
 :root[data-theme="dark"] #q{background-color:#202B38}
 /* Sted / Sjanger / Avstand: round buttons in one row after «Alle», like the line above; a chosen value shows in its button, lit blue */
@@ -309,7 +308,6 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .faddl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:6px;border-top:1px solid var(--line)}
 .fadd textarea{display:block;font:inherit;font-size:16px;width:100%;min-height:66px;max-height:190px;resize:none;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:8px;padding:10px;line-height:1.35}
 .fadd textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
-.fadd textarea::placeholder{color:var(--muted)}
 .faddgo{justify-self:start;font:inherit;font-size:15px;font-weight:600;border:0;border-radius:8px;background:var(--blue);color:var(--surface);padding:10px 18px;min-height:44px;cursor:pointer}
 .faddres{display:grid;gap:8px;font-size:14px;line-height:1.4}
 .faddres:empty{display:none}
@@ -349,7 +347,7 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
       <button class="tab" role="tab" data-view="venues" type="button">Spillesteder</button>
       <button class="tab" role="tab" data-view="artists" type="button">Artister</button>
     </div>
-    <div class="row"><input id="q" type="search" placeholder="Søk artist, spillested, by eller fylke" aria-label="Søk artist, spillested, by eller fylke" autocomplete="off"></div>
+    <div class="row"><input id="q" type="search" aria-label="Søk artist, spillested, by eller fylke" autocomplete="off"></div>
     <p class="qstat" id="qStat" hidden></p>
     <div class="chips" id="when" role="group" aria-label="Tidsrom"></div>
     <div class="dates" id="dates" hidden>
@@ -732,10 +730,10 @@ function favAddRun(){ const ta=$("faddIn"), res=favAdd.querySelector(".faddres")
 const favAdd=el("div","fadd"); favAdd.hidden=true;
 { const lab=el("label","faddl","Legg til artister"); lab.htmlFor="faddIn";
   const ta=document.createElement("textarea"); ta.id="faddIn"; ta.rows=2; ta.autocomplete="off"; ta.spellcheck=false; ta.setAttribute("autocapitalize","words");
-  ta.placeholder="Skriv et navn – eller lim inn flere, ett per linje";
+  const hint=el("p","pphelp","Ett navn, eller lim inn flere – ett per linje");
   const go=el("button","faddgo","Legg til"); go.type="button";
   const res=el("div","faddres"); res.setAttribute("role","status");
-  favAdd.append(lab,ta,go,res);
+  favAdd.append(lab,ta,hint,go,res);
   ta.addEventListener("input",()=>{ ta.style.height="auto"; ta.style.height=Math.min(ta.scrollHeight+2,190)+"px"; });
   ta.addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){ e.preventDefault(); favAddRun(); } if(e.key!=="Escape") e.stopPropagation(); });
   go.addEventListener("click",favAddRun);
@@ -764,7 +762,7 @@ function favUi(){ const box=document.getElementById("favSync"); if(!box) return;
   $("gear").classList.toggle("dot",!state.showFest||favWarn()); }
 (function(){ const gp=$("gearPanel"), box=el("div","favsync"); box.id="favSync";
   box.append(el("h2",null,"Stjerner og favoritter"), el("p","fi",""));
-  const row=el("div","pprow"), inp=document.createElement("input"); inp.type="password"; inp.autocomplete="off"; inp.spellcheck=false; inp.placeholder="Lim inn GitHub-nøkkel"; inp.setAttribute("aria-label","GitHub-nøkkel");
+  const row=el("div","pprow"), inp=document.createElement("input"); inp.type="password"; inp.autocomplete="off"; inp.spellcheck=false; inp.setAttribute("aria-label","GitHub-nøkkel");
   const go=el("button","ppgo","Lagre"); go.type="button"; row.append(inp,go);
   const err=el("p","pperr",""); err.setAttribute("role","status");
   const help=el("p","pphelp"); help.innerHTML='Én nøkkel gjelder alle sidene dine. Lag eller rediger den på <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">github.com</a>: velg repoene <b>konsertkalender</b> og <b>TAVeisten.github.io</b> og tilgangene <b>Contents: Read and write</b> og <b>Actions: Read and write</b>. Lim den inn én gang på hver enhet.';
@@ -872,7 +870,7 @@ function parseLoc(t){ t=String(t||"").replace(/[°º]/g," ");
   const box=el("div","ppaste");
   const meOpt=el("button","popt"); meOpt.type="button"; meOpt.dataset.home="__me"; meOpt.append(el("span",null,"📍 Bytt tilbake til lagret adresse")); meOpt.id="meOpt"; meOpt.hidden=!meLoc;
   const lab=el("label","pplab","Sett hjemadresse"); lab.htmlFor="locIn";
-  const row=el("div","pprow"); const inp=document.createElement("input"); inp.id="locIn"; inp.type="text"; inp.inputMode="text"; inp.autocomplete="off"; inp.placeholder="F.eks. Strømsø torg 4, Drammen";
+  const row=el("div","pprow"); const inp=document.createElement("input"); inp.id="locIn"; inp.type="text"; inp.inputMode="text"; inp.autocomplete="off";
   const go=el("button","ppgo","Bruk"); go.type="button"; row.append(inp,go);
   const gpsOpt=el("button","popt"); gpsOpt.type="button"; gpsOpt.dataset.home="__gps"; gpsOpt.append(el("span",null,"📍 Min posisjon"));
   const cur=el("p","ppcur","");
@@ -1390,7 +1388,7 @@ render = function(){ render0();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="425781a5c4fe"; let busy=false;
+<script>(function(){ const BUILD="217705357400"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
