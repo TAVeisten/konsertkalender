@@ -943,7 +943,7 @@ def cmd_finish(failed, highlights):
         if f and (f["venue"] + "|" + f["city"]).lower() in vens:
             fav_ven.append("📍 Ny festival på %s: %s" % (f["venue"], txt))
     # Subheadings «Artister» / «Spillesteder» whenever that kind has news, also for a single item;
-    # an item starting with "§ " is drawn as a subheading in the «Nytt i dag» box
+    # an item starting with "§ " is drawn as a subheading in the «Nytt siden sist» box
     fav_art = fav_items
     fav_items = fav_art + fav_ven
     fav_show = (["§ Artister"] + fav_art if fav_art else []) + (["§ Spillesteder"] + fav_ven if fav_ven else [])
@@ -1062,7 +1062,7 @@ def cmd_finish(failed, highlights):
 
     n = now()
     stamp = "%s kl. %s" % (n.strftime("%d.%m.%Y"), n.strftime("%H:%M:%S"))
-    d["SUMMARY"]["at"] = n.strftime("%Y-%m-%dT%H:%M")  # when «Nytt i dag» was written, shown in the box heading
+    d["SUMMARY"]["at"] = n.strftime("%Y-%m-%dT%H:%M")  # when «Nytt siden sist» was written, shown in the box heading
     write_page(lines, idx, d, OUT)
     s = open(OUT, encoding="utf-8").read()
     esc = head.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -1101,7 +1101,7 @@ def cmd_finish(failed, highlights):
     if prio_items:
         m += ["• " + i for i in prio_items[:5]]
         if len(prio_items) > 5:
-            m.append("• … og %d til (se Nytt i dag)" % (len(prio_items) - 5))
+            m.append("• … og %d til (se Nytt siden sist)" % (len(prio_items) - 5))
         m.append("")
     m.append("**Tributekonserter:** %d nye" % len(trib))
     m.append("**Festivaler:** " + (" · ".join(fest_lines) if fest_lines else "ingen endringer"))
