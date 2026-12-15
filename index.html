@@ -212,7 +212,7 @@ ol.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .info{min-width:0}
 .artist{font:inherit;font-weight:600;font-size:16px;margin:0;overflow-wrap:anywhere;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-align:left}
 .where{font-size:13px;color:var(--muted);margin:1px 0 0}
-.venue{font:inherit;background:none;border:0;padding:0;color:var(--ink);font-weight:500;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+.venue{font:inherit;background:none;border:0;padding:0;color:var(--ink);font-weight:500;cursor:pointer;text-decoration:underline dotted var(--muted);text-decoration-thickness:1px;text-underline-offset:3px}
 .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;font-size:11px;color:var(--muted)}
 .meta .tag{font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .meta .km{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -1388,7 +1388,7 @@ render = function(){ render0();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="217705357400"; let busy=false;
+<script>(function(){ const BUILD="2202dd98c851"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
