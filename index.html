@@ -1,5 +1,5 @@
 <!doctype html><html lang="no"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#D23347"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Konserter"><meta name="mobile-web-app-capable" content="yes"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* Søketreff: tydelig blå merkelapp med fet skrift, lik på alle sidene */
-mark.q{background:#8DBEF5;color:#0B1F3A;font-weight:700;border-radius:4px;padding:0 3px;margin:0 -3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.q{background:#8DBEF5;color:#0B1F3A;font-weight:700;border-radius:4px;padding:0 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 @media (prefers-color-scheme:dark){mark.q{background:#2E6FD0;color:#FFFFFF}}
 .bar.sok #when,.bar.sok #dates,.bar.sok .selects,.bar.sok #pins,.bar.sok .status{display:none}
 .qstat{margin:6px 2px 0;font-size:.9rem;color:var(--muted)}
@@ -788,16 +788,16 @@ fill($("genre"), [...new Set(allGigs.map(g=>g.genre))].sort(sortNb));
 const placeBtn=$("placeBtn"), placePanel=$("placePanel");
 (function buildPlaces(){
   const tree={}, cnt={};
-  gigs.forEach(g=>{ if(!g.county) return; (tree[g.county]=tree[g.county]||{}); tree[g.county][g.city]=(tree[g.county][g.city]||0)+1; });
+  allGigs.forEach(g=>{ if(!g.county) return; (tree[g.county]=tree[g.county]||{}); tree[g.county][g.city]=(tree[g.county][g.city]||0)+1; });
   FESTS.forEach(x=>{ const c=(CITY[x.city]||[])[2]; if(!c) return; (tree[c]=tree[c]||{}); tree[c][x.city]=tree[c][x.city]||0; });
   const opt=(val,label,n,cls)=>{ const b=el("button","popt"+(cls?" "+cls:"")); b.type="button"; b.dataset.place=val;
     b.append(el("span",null,label)); if(n!=null) b.append(el("span","pn",n)); return b; };
-  placePanel.appendChild(opt("","Hele Norge",gigs.length));
+  placePanel.appendChild(opt("","Hele Norge",allGigs.length));
   Object.keys(tree).sort(sortNb).forEach(c=>{
     const cities=Object.keys(tree[c]).sort(sortNb); const total=cities.reduce((s,ci)=>s+tree[c][ci],0);
     const grp=el("div","pgrp"); const row=el("div","prow");
     const multi = cities.length>1 || cities[0]!==c;
-    const vcount={}; if(!multi) gigs.forEach(g=>{ if(g.city===cities[0]) vcount[g.venue]=(vcount[g.venue]||0)+1; });
+    const vcount={}; if(!multi) allGigs.forEach(g=>{ if(g.city===cities[0]) vcount[g.venue]=(vcount[g.venue]||0)+1; });
     const venues=Object.keys(vcount).sort(sortNb);
     const expandable = multi || venues.length>1;
     const tg=el("button","ptog",expandable?"▸":""); tg.type="button"; tg.setAttribute("aria-label",(multi?"Vis byer i ":"Vis spillesteder i ")+c); tg.setAttribute("aria-expanded","false"); if(!expandable) tg.disabled=true;
@@ -810,6 +810,12 @@ const placeBtn=$("placeBtn"), placePanel=$("placePanel");
     placePanel.appendChild(grp);
   });
 })();
+// place counts follow the Festivalartister switch, like the list
+function placeCounts(){
+  const L=state.showFest?allGigs:gigs, n={"":L.length};
+  L.forEach(g=>{ ["f:"+g.county,"c:"+g.city,"v:"+g.venue+"|"+g.city].forEach(k=>{ n[k]=(n[k]||0)+1; }); });
+  placePanel.querySelectorAll(".popt").forEach(b=>{ const s=b.querySelector(".pn"); if(s) s.textContent=n[b.dataset.place]||0; });
+}
 document.querySelector(".bar").appendChild(placePanel);
 placeBtn.addEventListener("click",e=>{ e.stopPropagation(); if(placePanel.hidden){ const br=document.querySelector(".bar").getBoundingClientRect(), cr=placeBtn.getBoundingClientRect();
     placePanel.style.top=(cr.bottom-br.top+4)+"px"; placePanel.style.left=Math.max(0,Math.min(cr.left-br.left, br.width-placePanel.offsetWidth))+"px"; }
@@ -1186,7 +1192,7 @@ function renderFests(){
 }
 
 function render(){
-  setTimeout(seenClock,0);
+  setTimeout(seenClock,0); placeCounts();
   placeBtn.textContent = !state.place ? "Sted" : (state.place[0]==="f" ? "Hele "+state.place.slice(2) : state.place.slice(2)); placeBtn.classList.toggle("on",!!state.place);
   placePanel.querySelectorAll(".popt").forEach(b=>b.setAttribute("aria-current",String(b.dataset.place===state.place)));
   syncHome();
@@ -1388,7 +1394,7 @@ render = function(){ render0();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="2e0db39932aa"; let busy=false;
+<script>(function(){ const BUILD="de0cd19ab569"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
