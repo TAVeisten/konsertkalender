@@ -56,7 +56,7 @@ h1 span{color:var(--accent)}
 .news:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .news.st.open .nt{display:block}
 .news.st:not(.open) .ns{display:none}
-.news.st .nh,.news.st .nc b{font-weight:600}
+.news.st .nh{font-weight:600}
 .news.st.open{display:block;cursor:default}
 .news.st.open:hover{border-color:var(--line)}
 .news.st.open .nt{overflow:visible}
@@ -190,9 +190,6 @@ header.mast{position:relative}
 .pplab{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .pprow{display:flex;gap:6px}.pprow input{flex:1;font-size:16px;min-width:0}
 .ppgo{font:inherit;font-weight:600;border:0;border-radius:6px;background:var(--blue);color:var(--surface);padding:8px 14px;cursor:pointer}
-.ppsteps{display:flex;gap:6px}
-.ppbtn{flex:1;font:inherit;font-size:14px;font-weight:600;text-align:center;text-decoration:none;border:1.5px solid var(--blue);border-radius:8px;padding:10px 8px;background:transparent;color:var(--ink);cursor:pointer}
-.ppbtn.ppmain{background:var(--blue);color:var(--surface)}
 .ppcur{margin:0;font-size:13px;color:var(--ink);font-weight:600}
 .pnone{color:var(--muted);border-top:1px solid var(--line)!important;border-radius:0!important;margin-top:4px}.ppcur:empty{display:none}
 .pphelp{margin:0;font-size:12px;color:var(--muted);line-height:1.4}.pperr{margin:0;font-size:13px;color:var(--accent)}.pperr:empty{display:none}
@@ -293,7 +290,6 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .favsync .favok{color:var(--ink);font-weight:600}
 .fsw.blu[aria-pressed="true"]{border-color:var(--blue)}
 .fsw.blu[aria-pressed="true"] .sw{background:var(--blue)}
-.pushrow{display:grid;gap:8px;margin-top:4px}
 /* Favorittartister: add your own names (also artists with no concert yet), remove, status per artist */
 .frow{display:flex;align-items:stretch;min-width:0}
 .frow .fitem{flex:1 1 auto;min-width:0;padding-right:6px!important}
@@ -318,7 +314,6 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .fask button{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--blue);border-radius:8px;background:transparent;color:var(--ink);padding:8px 12px;min-height:42px;cursor:pointer;text-align:left}
 .fask button.yes{background:var(--blue);color:var(--surface)}
 .toast .tact{font:inherit;font-weight:700;background:var(--blue-bg);border:0;border-radius:8px;color:var(--blue);cursor:pointer;padding:8px 14px;min-height:40px;margin-left:12px}
-.pushrow p{margin:0}
 @media (max-width:520px){
   .gig{grid-template-columns:52px minmax(0,1fr);gap:10px}
   .actions{grid-column:2;justify-content:flex-start;gap:4px}
@@ -1394,7 +1389,7 @@ render = function(){ render0();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="01252e97becb"; let busy=false;
+<script>(function(){ const BUILD="3281ab751aa2"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
