@@ -42,14 +42,14 @@ h1 span{color:var(--accent)}
 .updated b{color:var(--ink);font-weight:600}
 /* «Siden lastet» rett under «Oppdatert», uten den vanlige avstanden i toppfeltet */
 .updated+.updated{margin-top:-5px}
-.news{background:var(--surface);border:1px solid var(--line);padding:10px 12px 10px 14px;border-radius:8px;font-size:14px;line-height:1.4;cursor:pointer;margin-top:4px;display:flex;align-items:flex-end;gap:12px}
+.news{background:var(--surface);border:1px solid var(--line);padding:10px 12px 10px 14px;border-radius:8px;font-size:12px;line-height:1.4;cursor:pointer;margin-top:4px;display:flex;align-items:flex-end;gap:12px}
 .news{flex-wrap:wrap;row-gap:2px}
 .news>.nt{flex:1 1 0;min-width:0}
 /* Felles beskjedboks (likt på alle sidene, i sidens egen skrift): linje 1 navn og når den ble skrevet, linje 2 oppsummeringen, med varselet først når siden ikke er oppdatert i dag */
-.news .nl{flex:0 0 100%;display:block;font-size:14px;font-weight:700;line-height:1.35;color:var(--ink);padding-right:26px}
-.news .nl .nw{font-size:14px;font-weight:400;color:var(--muted)}
+.news .nl{flex:0 0 100%;display:block;font-size:12.5px;font-weight:700;line-height:1.35;color:var(--ink);padding-right:26px}
+.news .nl .nw{font-size:12.5px;font-weight:400;color:var(--muted)}
 .news .nold{color:var(--warn);font-weight:700}
-.news:not(.open) .nt,.news:not(.open) .nh,.news.st:not(.open) .nh{font-size:13px;font-weight:400;color:var(--muted)}
+.news:not(.open) .nt,.news:not(.open) .nh,.news.st:not(.open) .nh{font-size:12px;font-weight:400;color:var(--muted)}
 .news.open .nl{margin-bottom:4px}
 .news:hover{border-color:var(--muted)}
 .news:not(.open) .nt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden}
@@ -70,7 +70,7 @@ h1 span{color:var(--accent)}
 .news .nx details[open] summary::after{transform:rotate(45deg) translate(-2px,-2px)}
 .news .nx details ul{padding-bottom:12px}
 .news .nxall{display:flex;justify-content:flex-end;border-bottom:1px solid var(--line)}
-.news .nxall button{font:inherit;font-size:13px;font-weight:700;color:var(--blue);background:none;border:0;padding:0 4px;min-height:40px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.news .nxall button{font:inherit;font-size:12.5px;font-weight:700;color:var(--blue);background:none;border:0;padding:0 4px;min-height:40px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .news .nxall button::after{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transition:transform .15s;transform:rotate(-45deg)}
 .news .nxall button.on::after{transform:rotate(45deg) translate(-2px,-2px)}
 .news .nxall button:hover{text-decoration:underline;text-underline-offset:3px}
