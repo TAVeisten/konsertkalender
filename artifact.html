@@ -980,9 +980,11 @@ out.addEventListener("click",e=>{
 function el(tag,cls,text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
 
 /* Søket leter i alle kommende konserter og festivalartister, uansett tidsrom og filtre */
+/* Alle søkeordene må finnes, i hvilken som helst rekkefølge */
+const qOk = t => { t=t.toLowerCase(); return state.q.split(/\s+/).every(w=>t.includes(w)); };
 function filtered(opts={}){
   if(state.q) return allGigs.filter(g => g.end>=todayStr &&
-    (state.view==="venues" ? g.venue+" "+g.city+" "+g.county : state.view==="artists" ? g.artist : g.artist+" "+g.venue+" "+g.city+" "+g.county).toLowerCase().includes(state.q));
+    qOk(state.view==="venues" ? g.venue+" "+g.city+" "+g.county : state.view==="artists" ? g.artist : g.artist+" "+g.venue+" "+g.city+" "+g.county));
   const [f,t] = opts.ignoreDate ? [todayStr,"9999-12-31"] : windowFor(state.when);
   const maxD = state.dist && homePos() ? Number(state.dist) : null;
   return ((state.showFest||opts.withFest||state.artist) ? allGigs : gigs).filter(g =>
@@ -1115,7 +1117,7 @@ function renderFests(){
     .filter(x => x.end>=todayStr && (!state.genre || x.acts.length) && x.end>=f && x.start<=t &&
       inPlace(x) &&
       festFavOk(x) &&
-      (!state.q || (x.name+" "+x.venue+" "+x.city+" "+x.county+" "+x.lineup.map(actName).join(" ")).toLowerCase().includes(state.q)) &&
+      (!state.q || qOk(x.name+" "+x.venue+" "+x.city+" "+x.county+" "+x.lineup.map(actName).join(" "))) &&
       (maxD===null || (distOf(x)??1e9) <= maxD))
     .sort((a,b)=>a.start.localeCompare(b.start));
   $("count").innerHTML="<b>"+list.length+"</b> festivaler";
