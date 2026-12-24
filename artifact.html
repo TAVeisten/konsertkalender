@@ -116,14 +116,17 @@ input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px 
 .selbtn::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .panel{position:absolute;top:100%;left:0;margin-top:4px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:min(320px,calc(100vw - 32px));width:max-content;max-width:calc(100vw - 32px);max-height:70vh;overflow:auto;padding:6px}
 .popt{font:inherit;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;min-height:48px;text-align:left;background:none;border:0;border-radius:8px;padding:12px 14px;cursor:pointer;color:var(--ink)}
-.popt:hover,.popt:focus-visible{background:var(--chip)}
+.popt:focus-visible{background:var(--chip)}
+@media (hover:hover){.popt:hover,.ptog:not(:disabled):hover{background:var(--chip)}}
 .popt[aria-current="true"]{font-weight:700;color:var(--blue)}
 .pn{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .prow{display:flex;align-items:center}
 .ptog{font:inherit;font-size:20px;width:44px;flex:0 0 44px;min-height:48px;background:none;border:0;border-radius:8px;color:var(--ink);cursor:pointer;padding:0}
-.ptog:not(:disabled):hover{background:var(--chip)}
 .ptog:disabled{cursor:default}
-.pgrp.pprio{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:6px}
+/* «Prioriterte scener» lines up with «Hele Norge»: name first, the arrow after it; the counties follow under their own heading */
+.pprio .prow{position:relative}.pprio .prow .popt{flex:0 0 auto;width:auto;padding-right:0}.pprio .prow .pn{position:absolute;right:14px}
+.pprio .ptog{order:1}.pprio .psub{padding-left:16px}
+.phead{margin:10px 0 0;padding:16px 14px 6px;border-top:2px solid var(--line);font-size:18px;font-weight:700}
 .psub{padding-left:64px;padding-bottom:6px}
 .psub .popt{min-height:36px;padding:6px 14px;font-size:15px}
 .pcity{font-size:16px}
@@ -795,6 +798,7 @@ const placeBtn=$("placeBtn"), placePanel=$("placePanel");
       tg.addEventListener("click",()=>{ sub.hidden=!sub.hidden; tg.textContent=sub.hidden?"▸":"▾"; tg.setAttribute("aria-expanded",String(!sub.hidden)); }); }
     placePanel.appendChild(grp); };
   addGrp(opt("p:Prioriterte scener","Prioriterte scener",0), PRIO.slice().sort(sortNb).map(k=>opt("v:"+k,k.split("|")[0],0,"pcity")), "Vis de prioriterte scenene", "pprio");
+  placePanel.appendChild(el("p","phead","Fylker"));
   Object.keys(tree).sort(sortNb).forEach(c=>{
     const cities=Object.keys(tree[c]).sort(sortNb); const total=cities.reduce((s,ci)=>s+tree[c][ci],0);
     const multi = cities.length>1 || cities[0]!==c;
