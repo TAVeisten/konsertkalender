@@ -83,8 +83,8 @@ GENRE_MAP = {"latin & world": "Verdensmusikk", "world": "Verdensmusikk", "latin"
              "techno": "Elektronisk", "house": "Elektronisk", "heavy metal": "Metal", "hard rock": "Rock", "alternative": "Indie"}
 FYLKER = ["Oslo", "Akershus", "Buskerud", "Østfold", "Vestfold", "Telemark", "Agder", "Rogaland", "Vestland",
           "Møre og Romsdal", "Trøndelag", "Nordland", "Troms", "Finnmark", "Innlandet"]
-PRIORITY = {"Rockefeller|Oslo", "John Dee|Oslo", "Sentrum Scene|Oslo", "Oslo Spektrum|Oslo", "Unity Arena|Fornebu",
-            "Union Scene|Drammen", "Kometen|Drammen", "Ekebergsletta|Oslo", "Valle Hovin|Oslo"}
+# the priority venues are listed once, in the page (const PRIO), where the «Sted» menu uses them too
+PRIORITY = set(json.loads(re.search(r"^const PRIO = (.*);$", open(OUT, encoding="utf-8").read(), re.M).group(1)))
 # the user's focus areas (Oslo, Asker, Bærum, Drammen area, Kongsberg). Festivals are kept only in these towns.
 # Position rule: a concert whose venue has no position is always removed, in every
 # town. Only favourite artists and favourite venues are kept, and their position must be found first (see fav_nopos).
