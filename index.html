@@ -106,7 +106,7 @@ input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px 
 .selects .selbtn,.selects select{flex:0 0 auto;width:auto;min-width:0;max-width:none;font:inherit;font-size:13px;font-weight:600;line-height:1.45;color:var(--ink);background-color:transparent;border:1.5px solid var(--muted);border-radius:999px;padding:6px 28px 6px 12px;cursor:pointer;-webkit-appearance:none;appearance:none}
 .selects select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M0 0h9L4.5 6z' fill='%237A8592'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
 .selects .selbtn::after{right:11px;font-size:11px}
-.selects .selbtn:hover,.selects select:not(:disabled):hover{border-color:var(--ink)}
+.selects .selbtn:not(.on):hover,.selects select:not(:disabled):not(.on):hover{border-color:var(--ink)}
 .selects .fld select:not([disabled]){border-color:var(--muted)}
 .selects .on,.selects .fld select.on:not([disabled]){background-color:var(--blue-bg);border-color:var(--blue)}
 .selects select:disabled{opacity:.45;cursor:default}
@@ -123,6 +123,7 @@ input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px 
 .ptog{font:inherit;font-size:20px;width:44px;flex:0 0 44px;min-height:48px;background:none;border:0;border-radius:8px;color:var(--ink);cursor:pointer;padding:0}
 .ptog:not(:disabled):hover{background:var(--chip)}
 .ptog:disabled{cursor:default}
+.pgrp.pprio{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:6px}
 .psub{padding-left:64px;padding-bottom:6px}
 .psub .popt{min-height:36px;padding:6px 14px;font-size:15px}
 .pcity{font-size:16px}
@@ -790,22 +791,21 @@ const placeBtn=$("placeBtn"), placePanel=$("placePanel");
   const opt=(val,label,n,cls)=>{ const b=el("button","popt"+(cls?" "+cls:"")); b.type="button"; b.dataset.place=val;
     b.append(el("span",null,label)); if(n!=null) b.append(el("span","pn",n)); return b; };
   placePanel.appendChild(opt("","Hele Norge",allGigs.length));
-  placePanel.appendChild(opt("p:Prioriterte scener","Prioriterte scener",0));
+  const addGrp=(row,items,aria,cls)=>{ const grp=el("div","pgrp"+(cls?" "+cls:"")), top=el("div","prow"), has=items.length>0;
+    const tg=el("button","ptog",has?"▸":""); tg.type="button"; tg.setAttribute("aria-label",aria); tg.setAttribute("aria-expanded","false"); if(!has) tg.disabled=true;
+    top.append(tg,row); grp.appendChild(top);
+    if(has){ const sub=el("div","psub"); sub.hidden=true; items.forEach(x=>sub.appendChild(x)); grp.appendChild(sub);
+      tg.addEventListener("click",()=>{ sub.hidden=!sub.hidden; tg.textContent=sub.hidden?"▸":"▾"; tg.setAttribute("aria-expanded",String(!sub.hidden)); }); }
+    placePanel.appendChild(grp); };
+  addGrp(opt("p:Prioriterte scener","Prioriterte scener",0), PRIO.slice().sort(sortNb).map(k=>opt("v:"+k,k.split("|")[0],0,"pcity")), "Vis de prioriterte scenene", "pprio");
   Object.keys(tree).sort(sortNb).forEach(c=>{
     const cities=Object.keys(tree[c]).sort(sortNb); const total=cities.reduce((s,ci)=>s+tree[c][ci],0);
-    const grp=el("div","pgrp"); const row=el("div","prow");
     const multi = cities.length>1 || cities[0]!==c;
     const vcount={}; if(!multi) allGigs.forEach(g=>{ if(g.city===cities[0]) vcount[g.venue]=(vcount[g.venue]||0)+1; });
     const venues=Object.keys(vcount).sort(sortNb);
     const expandable = multi || venues.length>1;
-    const tg=el("button","ptog",expandable?"▸":""); tg.type="button"; tg.setAttribute("aria-label",(multi?"Vis byer i ":"Vis spillesteder i ")+c); tg.setAttribute("aria-expanded","false"); if(!expandable) tg.disabled=true;
-    row.append(tg, opt("f:"+c, c, total)); grp.appendChild(row);
-    if(expandable){ const sub=el("div","psub"); sub.hidden=true;
-      if(multi) cities.forEach(ci=>sub.appendChild(opt("c:"+ci, ci, tree[c][ci], "pcity")));
-      else venues.forEach(v=>sub.appendChild(opt("v:"+v+"|"+cities[0], v, vcount[v], "pcity")));
-      grp.appendChild(sub);
-      tg.addEventListener("click",()=>{ sub.hidden=!sub.hidden; tg.textContent=sub.hidden?"▸":"▾"; tg.setAttribute("aria-expanded",String(!sub.hidden)); }); }
-    placePanel.appendChild(grp);
+    const items=!expandable?[]:multi?cities.map(ci=>opt("c:"+ci,ci,tree[c][ci],"pcity")):venues.map(v=>opt("v:"+v+"|"+cities[0],v,vcount[v],"pcity"));
+    addGrp(opt("f:"+c,c,total), items, (multi?"Vis byer i ":"Vis spillesteder i ")+c);
   });
 })();
 // place counts follow the Festivalartister switch, like the list
@@ -1396,7 +1396,7 @@ render = function(){ render0();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="c3025028694f"; let busy=false;
+<script>(function(){ const BUILD="3a0d0febf406"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
