@@ -123,12 +123,12 @@ input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px 
 .prow{display:flex;align-items:center}
 .ptog{font:inherit;font-size:20px;width:44px;flex:0 0 44px;min-height:48px;background:none;border:0;border-radius:8px;color:var(--ink);cursor:pointer;padding:0}
 .ptog:disabled{cursor:default}
-/* «Prioriterte scener» stands first, on its own above a line: name first, the arrow after it. «Hele Norge» and the counties follow together */
-.pgrp.pprio{border-bottom:2px solid var(--line);margin-bottom:8px;padding-bottom:8px}
-.pprio .prow{position:relative}.pprio .prow .popt{flex:0 0 auto;width:auto;padding-right:0}.pprio .prow .pn{position:absolute;right:14px}
-.pprio .ptog{order:1}.pprio .psub{padding-left:16px}
+/* «Hele Norge» and «Prioriterte scener» are two equal groups, closed at first: name first, the arrow after it; text gets smaller per level */
+.ptop>.prow{position:relative}.ptop>.prow>.popt{flex:0 0 auto;width:auto;padding-right:0}.ptop>.prow .pn{position:absolute;right:14px}
+.ptop>.prow>.ptog{order:1}
 .psub{padding-left:64px;padding-bottom:6px}
 .psub .popt{min-height:36px;padding:6px 14px;font-size:15px}
+.ptop>.psub{padding-left:16px}.ptop>.psub>.popt,.ptop>.psub>.pgrp>.prow>.popt{font-size:16px;min-height:44px}
 .pcity{font-size:16px}
 .fld{display:grid;gap:3px;min-width:0}
 .fld span{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -790,23 +790,23 @@ const placeBtn=$("placeBtn"), placePanel=$("placePanel");
   FESTS.forEach(x=>{ const c=(CITY[x.city]||[])[2]; if(!c) return; (tree[c]=tree[c]||{}); tree[c][x.city]=tree[c][x.city]||0; });
   const opt=(val,label,n,cls)=>{ const b=el("button","popt"+(cls?" "+cls:"")); b.type="button"; b.dataset.place=val;
     b.append(el("span",null,label)); if(n!=null) b.append(el("span","pn",n)); return b; };
-  const addGrp=(row,items,aria,cls)=>{ const grp=el("div","pgrp"+(cls?" "+cls:"")), top=el("div","prow"), has=items.length>0;
+  const mkGrp=(row,items,aria,cls)=>{ const grp=el("div","pgrp"+(cls?" "+cls:"")), top=el("div","prow"), has=items.length>0;
     const tg=el("button","ptog",has?"▸":""); tg.type="button"; tg.setAttribute("aria-label",aria); tg.setAttribute("aria-expanded","false"); if(!has) tg.disabled=true;
     top.append(tg,row); grp.appendChild(top);
     if(has){ const sub=el("div","psub"); sub.hidden=true; items.forEach(x=>sub.appendChild(x)); grp.appendChild(sub);
       tg.addEventListener("click",()=>{ sub.hidden=!sub.hidden; tg.textContent=sub.hidden?"▸":"▾"; tg.setAttribute("aria-expanded",String(!sub.hidden)); }); }
-    placePanel.appendChild(grp); };
-  addGrp(opt("p:Prioriterte scener","Prioriterte scener",0), PRIO.slice().sort(sortNb).map(k=>opt("v:"+k,k.split("|")[0],0,"pcity")), "Vis de prioriterte scenene", "pprio");
-  placePanel.appendChild(opt("","Hele Norge",allGigs.length));
-  Object.keys(tree).sort(sortNb).forEach(c=>{
+    return grp; };
+  const counties=Object.keys(tree).sort(sortNb).map(c=>{
     const cities=Object.keys(tree[c]).sort(sortNb); const total=cities.reduce((s,ci)=>s+tree[c][ci],0);
     const multi = cities.length>1 || cities[0]!==c;
     const vcount={}; if(!multi) allGigs.forEach(g=>{ if(g.city===cities[0]) vcount[g.venue]=(vcount[g.venue]||0)+1; });
     const venues=Object.keys(vcount).sort(sortNb);
     const expandable = multi || venues.length>1;
     const items=!expandable?[]:multi?cities.map(ci=>opt("c:"+ci,ci,tree[c][ci],"pcity")):venues.map(v=>opt("v:"+v+"|"+cities[0],v,vcount[v],"pcity"));
-    addGrp(opt("f:"+c,c,total), items, (multi?"Vis byer i ":"Vis spillesteder i ")+c);
+    return mkGrp(opt("f:"+c,c,total), items, (multi?"Vis byer i ":"Vis spillesteder i ")+c);
   });
+  placePanel.append(mkGrp(opt("","Hele Norge",allGigs.length), counties, "Vis fylkene", "ptop"),
+    mkGrp(opt("p:Prioriterte scener","Prioriterte scener",0), PRIO.slice().sort(sortNb).map(k=>opt("v:"+k,k.split("|")[0],0,"pcity")), "Vis de prioriterte scenene", "ptop"));
 })();
 // place counts follow the Festivalartister switch, like the list
 function placeCounts(){
