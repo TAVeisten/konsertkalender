@@ -290,8 +290,8 @@ def fest_key(f):
 # ---------- commands ----------
 
 def site_in_step(path):
-    """index.html must be exactly what build_site.py makes from the master copy; anything else is work done
-    straight on the website, which the next build would wipe out."""
+    """index.html must have the same content as build_site.py makes from the master copy; otherwise there may be work
+    done straight on the website, which the next build would wipe out. The build number is only a stamp, not content."""
     site = os.path.join(ROOT, "index.html")
     if not os.path.exists(site):
         return
@@ -299,10 +299,12 @@ def site_in_step(path):
     tmp = os.path.join(KK, "site_check.html")
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_site.py"), path, tmp], check=True,
                    capture_output=True)
-    if open(tmp, encoding="utf-8").read() != open(site, encoding="utf-8").read():
-        die("STOPP: index.html har endringer som ikke finnes i artifact.html, og de ville forsvunnet ved neste bygg.\n"
+    def content(f):
+        return re.sub(r'const BUILD="[0-9a-f]*"', 'const BUILD=""', open(f, encoding="utf-8").read())
+    if content(tmp) != content(site):
+        die("STOPP: index.html og artifact.html har ulikt innhold, og endringer kan forsvinne ved neste bygg.\n"
             "Ikke fortsett og ikke bygg siden. Avslutt med «Konsertkalender Norge: IKKE oppdatert <dato> kl. <tid> – "
-            "nettsiden har endringer som mangler i hovedkopien (artifact.html)».")
+            "nettsiden og hovedkopien (artifact.html) har ulikt innhold».")
 
 
 def cmd_start(path):
