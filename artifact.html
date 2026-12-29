@@ -94,8 +94,8 @@ h1 span{color:var(--accent)}
 @keyframes barin{from{transform:translateY(-100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.bar.slide{animation:none}}
 input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
-#q{flex:1 1 220px;font-size:16px;padding:12px 12px 12px 40px;border:2px solid var(--muted);border-radius:10px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237A8592' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
-#q:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px var(--blue-bg)}
+#q{flex:1 1 220px;font-size:16px;min-height:42px;box-sizing:border-box;padding:8.5px 12px 8.5px 40px;border:1.5px solid var(--muted);border-radius:10px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237A8592' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
+#q:focus{border-color:var(--blue);outline:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #q{background-color:#202B38}}
 :root[data-theme="dark"] #q{background-color:#202B38}
 /* Sted / Sjanger / Avstand: round buttons in one row after «Alle», like the line above; a chosen value shows in its button, lit blue */
@@ -971,7 +971,9 @@ $("nullBtn").addEventListener("click",()=>{ state.q=""; $("q").value=""; state.w
 $("nullBtn").addEventListener("pointerdown",e=>e.preventDefault());
 $("home").addEventListener("change",e=>{ state.home=e.target.value; store("kk-home",state.home); savePrefs(); render();});
 if(state.home==="__me"&&!meLoc){ state.home=""; $("home").value=""; }
-$("q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase(); render();});
+// The hits are drawn once typing pauses, so heavy lists do not hold back the keystrokes
+let qWait=0;
+$("q").addEventListener("input",e=>{ state.q=e.target.value.trim().toLowerCase(); clearTimeout(qWait); if(state.q) qWait=setTimeout(render,200); else render(); });
 document.querySelector(".tabs").addEventListener("click",e=>{ const b=e.target.closest(".tab"); if(!b) return; state.view=b.dataset.view; render(); });
 $("pins").addEventListener("click",e=>{ const b=e.target.closest(".chip"); if(!b) return; if(b.dataset.fa!=null||b.dataset.fv!=null){ favClick(b); return; } state[b.dataset.k]=""; render(); });
 
@@ -1300,7 +1302,7 @@ render = function(){ render0();
   const clr=document.createElement("button"); clr.type="button"; clr.className="qclr"; clr.setAttribute("aria-label","Tøm søket"); clr.textContent="✕"; row.appendChild(clr);
   clr.addEventListener("pointerdown",e=>e.preventDefault()); clr.addEventListener("click",()=>{ q.value=""; q.dispatchEvent(new Event("input",{bubbles:true})); q.focus(); });
   const upd=()=>{ const b=cnt.querySelector("b"), v=q.value.trim(); q.classList.toggle("hashits",!!v); st.hidden=!v; if(!v) return; const n=b?+b.textContent.replace(/\D/g,""):0; st.classList.toggle("none",!n); st.textContent=n?n+" treff":"Ingen treff på «"+v+"»"; };
-  new MutationObserver(upd).observe(cnt,{childList:true,subtree:true,characterData:true}); q.addEventListener("input",()=>setTimeout(upd,0)); upd();
+  new MutationObserver(upd).observe(cnt,{childList:true,subtree:true,characterData:true}); upd();
   // when the search field is tapped on a phone, slide it to the top so filters, count and first hits stay above the keyboard
   q.addEventListener("focus",()=>{ if(innerWidth>700) return; let inFrame=true; try{ inFrame=window.self!==window.top; }catch(e){} // inside the Claude app: move it at once, before the keyboard opens; the app then moves it up a bit more by itself, so stop short by the height of the search field and chips
     if(inFrame){ const t0=q.getBoundingClientRect().top; if(t0>90&&!(bar&&(bar.classList.contains("pinned")||bar.classList.contains("abs")))) { const pl=document.getElementById("placeLbl"), extra=pl?Math.max(0,pl.getBoundingClientRect().top-t0):0; window.scrollTo(0,scrollY+t0-12-extra); } document.body.classList.add("qfocus"); return; } document.body.classList.add("qfocus");
