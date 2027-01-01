@@ -501,7 +501,7 @@ def cmd_add(path):
                 rep["nocity"].add(f["city"])
         else:
             if (nf["start"], nf["end"]) != (f["start"], f["end"]):
-                st["fest_dates"].append("%s: nye datoer %s–%s" % (f["name"], nf["start"], nf["end"]))
+                st["fest_dates"].append([f["name"], "nye datoer %s–%s" % (short_date(nf["start"]), short_date(nf["end"]))])
                 f["start"], f["end"] = nf["start"], nf["end"]
             if nf.get("url") and nf["url"] != f.get("url") and not (f.get("url") and "tons of rock" in f["name"].lower()):
                 f["url"] = nf["url"]
@@ -909,24 +909,27 @@ def cmd_finish(failed, highlights):
         s = a["src"] if a["src"] in ("Songkick", "TicketCo", "Fever") else "spillesteder og arrangører"
         by_src[s] = by_src.get(s, 0) + 1
     order = ["Songkick", "TicketCo", "Fever", "spillesteder og arrangører"]
-    src_txt = ", ".join("%d fra %s" % (by_src[s], s) for s in sorted(by_src, key=lambda s: (-by_src[s], order.index(s))))
+    src_list = ["%d fra %s" % (by_src[s], s) for s in sorted(by_src, key=lambda s: (-by_src[s], order.index(s)))]
     prio = [a for a in added if a["venue"] + "|" + a["city"] in PRIORITY]
-    fest_lines, fest_head = [], []
+    fest_head, news = [], {}  # news: festival -> what is new there; one line per festival, here and in the message
     alive = {f["name"] for f in d["FESTS"]}
-    for name, txt in st["fest_new"]:
-        if name in alive:
-            fest_lines.append("Ny festival: " + txt)
+    new_fests = {name: txt for name, txt in st["fest_new"] if name in alive}
+    for name in new_fests:
+        news[name] = []
     for name, r in st["fest"].items():
         if name not in alive:
             continue
         if r["artists"]:
-            fest_lines.append("%s: %s" % (name, pl(r["artists"], "ny artist", "nye artister")))
+            news.setdefault(name, []).append(pl(r["artists"], "ny artist", "nye artister"))
             fest_head.append((r["artists"], name))
         if r["days"]:
-            fest_lines.append("%s: spilledag fylt inn for %s" % (name, pl(r["days"], "artist", "artister")))
-    fest_lines += st["fest_dates"]
-    if fests_gone:
-        fest_lines.append("Ferdige festivaler fjernet: " + ", ".join(fests_gone))
+            news.setdefault(name, []).append("spilledag fylt inn for " + pl(r["days"], "artist", "artister"))
+    for name, txt in st["fest_dates"]:
+        if name in alive:
+            news.setdefault(name, []).append(txt)
+    fest_lines = [", ".join(["Ny festival: " + new_fests[name]] + what) if name in new_fests else name + ": " + ", ".join(what)
+                  for name, what in news.items()]
+    fest_lines += ["%s: ferdig, fjernet" % name for name in fests_gone]
     pos = st["pos"]
     pos_lines = []
     chk = len(pos["added"]) + len(pos["corrected"]) + len(pos["same"])
@@ -972,7 +975,7 @@ def cmd_finish(failed, highlights):
     if added or removed or nopos_removed:
         items = []
         if added:
-            items.append("%s: %s" % (pl(len(added), "ny konsert", "nye konserter"), src_txt))
+            items.append("%s: %s" % (pl(len(added), "ny konsert", "nye konserter"), ", ".join(src_list)))
             hl = not_fav_hl(highlights)
             if not hl:
                 big = sorted(added, key=lambda a: (0 if a["venue"] + "|" + a["city"] in PRIORITY else 1,
@@ -1099,34 +1102,20 @@ def cmd_finish(failed, highlights):
     hl_msg = not_fav_hl(highlights)
     if added and not hl_msg:
         hl_msg = [i[6:] for i in next((x["items"] for x in secs if x["t"] == "Nye konserter"), []) if i.startswith("Bl.a. ")][:1]
-    m = ["**%s**" % head, ""]
-    if added:
-        m.append("**Nye konserter:** %d nye (%s) · %d passerte fjernet" % (len(added), src_txt, removed))
-        if hl_msg:
-            m.append("• Bl.a. " + ", ".join(hl_msg))
-    else:
-        m.append("**Nye konserter:** 0 nye · %d passerte fjernet" % removed)
-    m += ["", "**Nytt fra favorittene**"]
-    if fav_items:
-        for i in fav_show:
-            m.append("_%s_" % i[2:] if i.startswith("§ ") else "• " + i)
-    else:
-        m.append("• Ingen nye i dag")
-    m.append("")
-    pt = "**Prioriterte scener:** %d nye" % len(prio)
-    if prio_fav:
-        pt += " (%d vist under favorittene)" % prio_fav
-    m.append(pt)
-    if prio_items:
-        m += ["• " + i for i in prio_items[:5]]
-        if len(prio_items) > 5:
-            m.append("• … og %d til (se Nytt siden sist)" % (len(prio_items) - 5))
-        m.append("")
-    m.append("**Tributekonserter:** %d nye" % len(trib))
-    m.append("**Festivaler:** " + (" · ".join(fest_lines) if fest_lines else "ingen endringer"))
-    m.append("**Spillesteder:** " + ("%d uten posisjon" % len(nopos) if nopos else "alle har posisjon"))
-    m += ["", "**Kunne ikke sjekkes**"]
-    m += ["• " + x for x in fl] if fl else ["• Alt ble sjekket"]
+    # one section per heading, one item per line, a blank line between the sections
+    msg = [["**Nye konserter:** %d nye" % len(added)] + ["• " + x for x in src_list]
+           + (["• Bl.a. " + ", ".join(hl_msg)] if added and hl_msg else [])
+           + (["• " + pl(removed, "passert konsert fjernet", "passerte konserter fjernet")] if removed else [])]
+    msg.append(["**Nytt fra favorittene**"] + ([("_%s_" % i[2:]) if i.startswith("§ ") else "• " + i for i in fav_show]
+                                              if fav_items else ["• Ingen nye i dag"]))
+    msg.append(["**Prioriterte scener:** %d nye" % len(prio) + (" (%d vist under favorittene)" % prio_fav if prio_fav else "")]
+               + ["• " + i for i in prio_items[:5]]
+               + (["• … og %d til (se Nytt siden sist)" % (len(prio_items) - 5)] if len(prio_items) > 5 else []))
+    msg.append(["**Tributekonserter:** %d nye" % len(trib)])
+    msg.append(["**Festivaler**"] + ["• " + x for x in fest_lines] if fest_lines else ["**Festivaler:** ingen endringer"])
+    msg.append(["**Spillesteder:** " + ("%d uten posisjon" % len(nopos) if nopos else "alle har posisjon")])
+    msg.append(["**Kunne ikke sjekkes**"] + (["• " + x for x in fl] if fl else ["• Alt ble sjekket"]))
+    m = ["**%s**" % head] + [x for sec in msg for x in [""] + sec]
     print("MELDINGSTEKST (kopier ordrett, legg til siste linje «Konsertkalender Norge: …»):")
     print("\n".join(m))
     print("SLUTT PÅ MELDINGSTEKST")
