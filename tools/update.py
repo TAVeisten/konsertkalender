@@ -17,7 +17,8 @@ Working copy and run state live in .kk/ (not committed).
   python3 tools/update.py finish [--failed "A; B"] [--highlights "Artist (Scene); ..."]
                                                   write artifact.html with summary + time stamp
   python3 tools/update.py check <file.html>       check that every inline script parses
-  python3 tools/update.py status                  list checklist items not yet checked this run
+  python3 tools/update.py status                  what to collect and what is still missing: year lists, sources,
+                                                  priority venues, festivals, home-area venue pages and places
   python3 tools/update.py known <Venue|City or City> [...] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
                                                   one line per date "yy-mm-dd: artist; artist" of concerts already in
                                                   the calendar for those venues/towns, so a batch only needs the NEW rows
@@ -51,20 +52,32 @@ KK = os.path.join(ROOT, ".kk")
 PAGE = os.path.join(KK, "page.html")
 STATE = os.path.join(KK, "state.json")
 
+# What every run collects. The priority venues are listed once, in the page (const PRIO), where the «Sted» menu uses them too.
+PRIO = json.loads(re.search(r"^const PRIO = (.*);$", open(os.path.join(ROOT, "artifact.html"), encoding="utf-8").read(), re.M).group(1))
+PRIORITY = set(PRIO)
+SOURCE_ITEMS = ["Konserter i Norge", "Oslo denne måned", "Oslo neste måned", "Fever", "TicketCo", "Tribute",
+                "Nye festivaler i fokusområdene"]
+FESTIVALS = ["Øyafestivalen", "Tons of Rock", "Piknik i Parken", "Inferno Metal Festival", "by:Larm", "Oslo World",
+             "Oslo Jazzfestival", "Musikkfest Oslo", "Ultima", "Oslo Kammermusikkfestival", "OverOslo",
+             "Asker Live", "Bærum Jazzfestival", "Ypsilon", "Kongsberg Jazzfestival"]
+# the home area: venues with their own Songkick page, and the places that are checklist items
+HOME_VENUES = ["Kongsberg Musikkteater|Kongsberg", "Musikkhuset Energimølla|Kongsberg", "Kongsberg Kirke|Kongsberg",
+               "Svelvik Kirke|Svelvik", "Nedre Eiker Samfunnshus|Mjøndalen", "Lier kulturscene|Lier",
+               "Asker Kulturhus|Asker", "Asker Kirke|Asker", "Bærum Kulturhus|Sandvika",
+               "Kalkmølla Kulturstasjon|Sandvika", "Seilet|Sande", "Drammens Teater|Drammen"]
+HOME_PLACES = ["Lier", "Tranby", "Svelvik", "Sande", "Mjøndalen", "Hokksund", "Kongsberg", "Asker", "Røyken", "Sandvika", "Bærum"]
+# small places with few or no venue pages of their own: also looked up with "known" against the year lists
+HOME_SMALL = ["Lier", "Tranby", "Svelvik", "Sande", "Mjøndalen", "Hokksund", "Røyken"]
 # Every run must account for each of these: either a batch file marks it as checked ("checked": [...], also with no
 # concerts), or it is named in finish --failed with a reason. finish refuses to run until all are covered, so no
 # source or place can be skipped in silence.
-CHECKLIST = [
-    "Konserter i Norge", "Oslo denne måned", "Oslo neste måned", "Fever", "TicketCo",
-    "Oslo Spektrum", "Unity Arena", "Union Scene", "Rockefeller", "John Dee", "Sentrum Scene",
-    "Kometen", "Ekebergsletta", "Valle Hovin", "Tribute",
-    "Øyafestivalen", "Tons of Rock", "Piknik i Parken", "Inferno Metal Festival", "by:Larm", "Oslo World",
-    "Oslo Jazzfestival", "Musikkfest Oslo", "Ultima", "Oslo Kammermusikkfestival",
-    "OverOslo", "Kongsberg Jazzfestival", "Ypsilon", "Asker Live", "Bærum Jazzfestival",
-    "Nye festivaler i fokusområdene",
-    "Lier", "Tranby", "Svelvik", "Sande", "Mjøndalen", "Hokksund", "Kongsberg",
-    "Asker", "Røyken", "Sandvika", "Bærum",
-]
+CHECKLIST = SOURCE_ITEMS + [k.split("|")[0] for k in PRIO] + FESTIVALS + HOME_PLACES
+
+
+def year_lists(iso):
+    """The year lists at Konserter i Norge to fetch: this year and next, but only next year from 15 November."""
+    y = int(iso[:4])
+    return [y + 1] if iso[5:] >= "11-15" else [y, y + 1]
 
 
 def checklist_missing(st, failed=""):
@@ -83,8 +96,6 @@ GENRE_MAP = {"latin & world": "Verdensmusikk", "world": "Verdensmusikk", "latin"
              "techno": "Elektronisk", "house": "Elektronisk", "heavy metal": "Metal", "hard rock": "Rock", "alternative": "Indie"}
 FYLKER = ["Oslo", "Akershus", "Buskerud", "Østfold", "Vestfold", "Telemark", "Agder", "Rogaland", "Vestland",
           "Møre og Romsdal", "Trøndelag", "Nordland", "Troms", "Finnmark", "Innlandet"]
-# the priority venues are listed once, in the page (const PRIO), where the «Sted» menu uses them too
-PRIORITY = set(json.loads(re.search(r"^const PRIO = (.*);$", open(OUT, encoding="utf-8").read(), re.M).group(1)))
 # the user's focus areas (Oslo, Asker, Bærum, Drammen area, Kongsberg). Festivals are kept only in these towns.
 # Position rule: a concert whose venue has no position is always removed, in every
 # town. Only favourite artists and favourite venues are kept, and their position must be found first (see fav_nopos).
@@ -99,6 +110,31 @@ VENUE_TOWN = {"unity arena": "Fornebu", "ullensaker kulturhus": "Jessheim", "mar
 VENUE_NAME = {"drenga stova": "Drengastova"}  # Gamle Prestegården, Prestanesvegen 35, Storebø (Austevoll)
 # same, but only when the source gives this town (the venue name is too common to move everywhere)
 VENUE_TOWN_AT = {("kaien", "Førde"): "Sveio", ("hangaren", "Oslo"): "Fornebu"}  # Kaien café, Tingvegen 74, Førde i Sveio
+# other ways the sources write a town
+TOWN_NAME = {"sande i vestfold": "Sande", "sande (vestfold)": "Sande", "sande, vestfold": "Sande", "lier/tranby": "Tranby",
+             "bærum": "Sandvika"}
+# the calendar uses the place, not the municipality, when the venue is known in one of these places
+PLACES_IN = {"Drammen": ["Svelvik", "Mjøndalen"], "Nedre Eiker": ["Mjøndalen"], "Lier": ["Tranby"], "Holmestrand": ["Sande"],
+             "Øvre Eiker": ["Hokksund", "Vestfossen"], "Bærum": ["Fornebu", "Sandvika", "Bekkestua", "Stabekk", "Østerås", "Høvik", "Lysaker"],
+             "Asker": ["Heggedal", "Slemmestad", "Sætre", "Røyken", "Spikkestad", "Hurum", "Holmsbu", "Tofte"]}
+BERGEN_CALLING = re.compile(r"bergen calling", re.I)  # a series of normal concerts, not a festival
+
+
+def real_place(venue, city, in_data, positions):
+    """The venue's name and town as the calendar writes them. in_data = {(town, venue in lower case)} already in use."""
+    if BERGEN_CALLING.search(venue):
+        return "Bergenhus festning", "Bergen"
+    v = venue.lower()
+    city = VENUE_TOWN.get(v, city)
+    city = VENUE_TOWN_AT.get((v, city), city)
+    venue = VENUE_NAME.get(v, venue)
+    if (city, v) not in in_data:
+        known = {k.lower() for k in list(positions) + HOME_VENUES}
+        for p in PLACES_IN.get(city, []):
+            if (p, v) in in_data or v + "|" + p.lower() in known:
+                return venue, p
+        city = TOWN_NAME.get(city.lower(), city)
+    return venue, city
 # preference when two NEW rows are the same concert: venue/organiser sites (0) > Songkick > TicketCo
 PREF = {"Songkick": 1, "TicketCo": 2}
 TRIBUTE_RE = re.compile(r"tribute|hyllest|candlelight", re.I)
@@ -175,7 +211,7 @@ def not_concert(artist, venue):
     """True for rows that are never added as concerts: promoters, talks and other events in a venue's programme,
     acts at festivals (festivals are added only as festivals), and Candlelight shows we skip."""
     na, v = norm(artist), venue.lower()
-    if na in NOT_CONCERT or "festival" in v or any(f in v for f in SKIP_FESTIVALS):
+    if na in NOT_CONCERT or BERGEN_CALLING.match(artist) or "festival" in v or any(f in v for f in SKIP_FESTIVALS):
         return True
     if any(x in na for x in NOT_CONCERT_AT.get(v, [])):
         return True
@@ -366,7 +402,15 @@ def cmd_add(path):
     for r in d["DATA"]:
         venues_by_city.setdefault((r[3], r[2].lower()), r[2])
 
-    for raw in b.get("concerts") or []:
+    rows, festivals = list(b.get("concerts") or []), []
+    for nf in b.get("festivals") or []:
+        if not BERGEN_CALLING.search(nf.get("name") or ""):
+            festivals.append(nf)
+            continue
+        for a in nf.get("lineup") or []:  # its shows are added as normal concerts
+            a = {"n": a} if isinstance(a, str) else a
+            rows.append([a.get("d"), a.get("n"), "Bergen Calling", "Bergen", a.get("g"), nf.get("source")])
+    for raw in rows:
         if isinstance(raw, dict):
             raw = [raw.get("date"), raw.get("artist"), raw.get("venue"), raw.get("city"), raw.get("genre"),
                    raw.get("source"), raw.get("tribute", False)]
@@ -376,6 +420,8 @@ def cmd_add(path):
             rep["bad"].append("rad mangler dato/artist/sted/by: %s" % json.dumps(raw[:4], ensure_ascii=False))
             continue
         artist, venue, city = str(artist).strip(), str(venue).strip(), str(city).strip()
+        artist = re.sub(r"^bergen calling[\s\d]*[:–-]\s*|\s*[–(:-]\s*bergen calling.*$", "", artist, flags=re.I)
+        venue, city = real_place(venue, city, set(venues_by_city), d["VENUE_POS"])
         if is_trib(artist, trib) and not FAV_TRIB_RE.search(artist):
             artist += " (tribute)"  # the page knows tributes only by their name
         if dt < t:
@@ -384,9 +430,6 @@ def cmd_add(path):
         if not_concert(artist, venue):
             rep.setdefault("festskip", []).append("%s (%s)" % (artist, venue))
             continue
-        city = VENUE_TOWN.get(venue.lower(), city)
-        city = VENUE_TOWN_AT.get((venue.lower(), city), city)
-        venue = VENUE_NAME.get(venue.lower(), venue)
         venue = venues_by_city.get((city, venue.lower()), venue)
         g, ok = fix_genre(genre)
         if not ok and genre:
@@ -431,7 +474,7 @@ def cmd_add(path):
 
     # festivals
     fests = {fest_key(f): f for f in d["FESTS"]}
-    for nf in b.get("festivals") or []:
+    for nf in festivals:
         if not all(nf.get(x) for x in ("name", "start", "end")):
             rep["bad"].append("festival mangler name/start/end: %s" % nf.get("name"))
             continue
@@ -1121,7 +1164,21 @@ def cmd_status():
     st = json.load(open(STATE, encoding="utf-8")) if os.path.exists(STATE) else {}
     miss = checklist_missing(st)
     print("Sjekket: %d av %d" % (len(CHECKLIST) - len(miss), len(CHECKLIST)))
-    print("Gjenstår:\n  " + ("\n  ".join(miss) if miss else "(ingenting)"))
+    if not miss:
+        print("Gjenstår: ingenting")
+    else:
+        left = lambda items: [x for x in items if x.split("|")[0] in miss]
+        show = lambda head, items, sep=", ": items and print("  %s: %s" % (head, sep.join(items)))
+        print("Gjenstår:")
+        show("Kilder", left(SOURCE_ITEMS))
+        if "Konserter i Norge" in miss:
+            show("Årslister hos Konserter i Norge som skal hentes", ["/konserter/%d/" % y for y in year_lists(st.get("today") or today())], " og ")
+        show("Prioriterte scener (spillested|by)", left(PRIO))
+        show("Festivaler (ett søk hver)", left(FESTIVALS))
+        show("Hjemmeområdet, steder", left(HOME_PLACES))
+        if left(HOME_PLACES):
+            show("Hjemmeområdet, Songkick-sider (spillested|by)", HOME_VENUES)
+            show("Hjemmeområdet, slås også opp i årslistene med known", left(HOME_SMALL))
     if st:
         print_fav_nopos(load()[3])
 
