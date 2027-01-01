@@ -431,10 +431,7 @@ FESTS.forEach(x=>{ (x.lineup||[]).forEach(a=>{
 const allGigs=gigs.concat(festGigs).sort((a,b)=>a.date.localeCompare(b.date)||a.city.localeCompare(b.city,"nb")||a.artist.localeCompare(b.artist,"nb"));
 
 function store(k,v){ try{ v===undefined ? null : localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-/* én GitHub-nøkkel for alle sidene på taveisten.github.io (tav-ghtoken); nøkler under de gamle navnene flyttes hit */
-(function(){ try{ const ls = localStorage, old = ["kk-ghtoken","mfs-ghtoken","kino-ghtoken"];
-  if(!ls.getItem("tav-ghtoken")) for(const k of old){ const v = ls.getItem(k); if(v && JSON.parse(v)){ ls.setItem("tav-ghtoken", v); break; } }
-  old.forEach(k => ls.removeItem(k)); }catch(e){} })();
+/* én GitHub-nøkkel for alle sidene på taveisten.github.io (tav-ghtoken) */
 function load(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 
 let favs = new Set(load("kk-favs",[]));
@@ -1351,7 +1348,7 @@ render = function(){ render0();
 })();
 </script>
 <!--/ptr-->
-<script>(function(){ const BUILD="3852e3c56b8b"; let busy=false;
+<script>(function(){ const BUILD="669af641bfe1"; let busy=false;
   const check=async()=>{ if(busy) return; busy=true; try{
       const r=await fetch(location.pathname,{cache:"reload"}); const t=await r.text(); const m=t.match(/const BUILD="([0-9a-f]+)"/);
       if(m&&m[1]!==BUILD){ let seen=null; try{ seen=sessionStorage.getItem("kk-rl"); sessionStorage.setItem("kk-rl",m[1]); }catch(e){} if(seen!==m[1]){ location.reload(); return; } } }catch(e){} busy=false; };
