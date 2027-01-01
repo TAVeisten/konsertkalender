@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the GitHub Pages version (index.html) from the Claude artifact HTML.
+"""Build the website (index.html) from the master copy (artifact.html).
 
-The artifact at claude.ai is the master copy (the daily update edits it).
-This script copies it and adds what only works outside claude.ai:
+The daily update and all changes to the page are made in artifact.html. This script copies it and adds:
   - "Min posisjon" (the phone's GPS) as its own choice next to "Hjem" (the typed address)
-  - address search that goes straight to Kartverket (already in the code; works here)
+  - a better street search against Kartverket
+  - the phone home-screen settings and the check for a newer version of the page
 
-Usage: python3 tools/build_site.py <artifact.html> <index.html>
+Usage: python3 tools/build_site.py artifact.html index.html
 """
 import sys, re
 
@@ -30,8 +30,8 @@ rep('<meta name=viewport content="width=device-width,initial-scale=1,viewport-fi
 
 # --- Hjem + Min posisjon as two separate places ---
 # meLoc/meLabel = Hjem (typed address, home value "__me"); gpsLoc/gpsLabel = Min posisjon (phone GPS, home value "__gps")
-rep('let meLoc=load("kk-meloc",null), meLabel=load("kk-melabel",""), meApprox=load("kk-meapprox",false);',
-    r'''let meLoc=load("kk-meloc",null), meLabel=load("kk-melabel",""), meApprox=load("kk-meapprox",false);
+rep('let meLoc=load("kk-meloc",null), meLabel=load("kk-melabel","");',
+    r'''let meLoc=load("kk-meloc",null), meLabel=load("kk-melabel","");
 let gpsLoc=load("kk-gpsloc",null), gpsLabel=load("kk-gpslabel","");
 if(meLoc&&String(meLabel).startsWith("Min posisjon")){ gpsLoc=meLoc; store("kk-gpsloc",gpsLoc); gpsLabel=String(meLabel).replace(/^Min posisjon( – nær )?/,""); store("kk-gpslabel",gpsLabel);
   meLoc=null; store("kk-meloc",null); meLabel=""; store("kk-melabel",""); if(state.home==="__me"){ state.home="__gps"; store("kk-home","__gps"); } }''')
@@ -47,13 +47,13 @@ rep('if(state.home==="__me"&&!meLoc){ state.home=""; $("home").value=""; }',
 rep('  const go=el("button","ppgo","Bruk"); go.type="button"; row.append(inp,go);',
     '  const go=el("button","ppgo","Bruk"); go.type="button"; row.append(inp,go);\n'
     '  const gpsOpt=el("button","popt"); gpsOpt.type="button"; gpsOpt.dataset.home="__gps"; gpsOpt.append(el("span",null,"📍 Min posisjon"));')
-rep('box.append(meOpt,webHint,lab,row,cands,cur,err);', 'box.append(gpsOpt,meOpt,lab,row,cands,cur,err);')
+rep('box.append(meOpt,lab,row,cands,cur,err);', 'box.append(gpsOpt,meOpt,lab,row,cands,cur,err);')
 rep('''  const showCur=()=>{ const inUse=state.home==="__me"&&meLoc; meOpt.hidden=!meLoc||inUse;
-    cur.textContent = meLoc ? (inUse?"✓ I bruk: ":"Lagret: ")+(meLabel?meLabel+" ("+fmtC(meLoc)+")":fmtC(meLoc))+(meApprox?" – omtrentlig, sjekk avstandene":"") : ""; };''',
+    cur.textContent = meLoc ? (inUse?"✓ I bruk: ":"Lagret: ")+(meLabel?meLabel+" ("+fmtC(meLoc)+")":fmtC(meLoc)) : ""; };''',
     '''  const showCur=()=>{ meOpt.hidden=!meLoc; if(meLoc) meOpt.firstChild.textContent="🏠 Hjem – "+(meLabel&&!parseLoc(meLabel)?meLabel.split(",")[0]:fmtC(meLoc));
     lab.textContent=meLoc?"Endre hjemadresse":"Sett hjemadresse";
     cur.textContent = state.home==="__gps"&&gpsLoc ? "✓ I bruk: Min posisjon"+(gpsLabel?" – nær "+gpsLabel:"")+" ("+fmtC(gpsLoc)+")"
-      : meLoc ? (state.home==="__me"?"✓ I bruk: Hjem – ":"Hjem: ")+(meLabel?meLabel+" ("+fmtC(meLoc)+")":fmtC(meLoc))+(meApprox?" – omtrentlig, sjekk avstandene":"") : ""; };''')
+      : meLoc ? (state.home==="__me"?"✓ I bruk: Hjem – ":"Hjem: ")+(meLabel?meLabel+" ("+fmtC(meLoc)+")":fmtC(meLoc)) : ""; };''')
 rep('  window.__showCur=showCur; showCur();',
     """  window.__showCur=showCur; showCur();
   const useGps=()=>{ const sel=$("home"); sel.value="__gps"; sel.dispatchEvent(new Event("change")); showCur(); syncHome(); };

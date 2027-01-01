@@ -113,7 +113,7 @@ def is_trib(artist, flag=False):
     """A tribute concert: marked by the source or named like one, but never film/game/TV music."""
     return (bool(flag) or bool(TRIBUTE_RE.search(artist or ""))) and not FILM_RE.search(artist or "")
 MONTHS = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"]
-CONSTS = ["DATA", "SOURCES", "VENUE_POS", "VENUE_URL", "CITY", "HOMES", "FESTS", "SUMMARY", "FAVS", "ADDED"]
+CONSTS = ["DATA", "SOURCES", "VENUE_POS", "VENUE_URL", "CITY", "HOMES", "FESTS", "SUMMARY", "ADDED"]
 DAY0 = date(2026, 1, 1)  # day numbers in ADDED count from here
 
 
@@ -321,6 +321,7 @@ def cmd_start(path):
     fut = [r for r in d["DATA"] if r[0] >= t]
     print("Start %s: %d konserter (%d fra i dag), %d festivaler, %d kilder, %d steder med posisjon"
           % (t, len(d["DATA"]), len(fut), len(d["FESTS"]), len(d["SOURCES"]), len(d["VENUE_POS"])))
+    print("Sjangre: " + ", ".join(GENRES))
     print("Festivaler (navn | datoer | artister, med dag | komplett):")
     for f in d["FESTS"]:
         lu = f.get("lineup", [])
@@ -499,7 +500,8 @@ def cmd_add(path):
     if rep["genre"]:
         out.append("Ukjent sjanger satt til Pop: " + "; ".join(rep["genre"][:10]))
     if rep["nocity"]:
-        out.append("MANGLER BY i CITY (legg til i \"cities\"): " + ", ".join(sorted(rep["nocity"])))
+        out.append("MANGLER BY i CITY (legg til i \"cities\"): " + ", ".join(sorted(rep["nocity"])) +
+                   " – gyldige fylker: " + ", ".join(FYLKER))
     for x in rep["bad"]:
         out.append("HOPPET OVER: " + x)
     print("\n".join(out))
@@ -625,7 +627,7 @@ def cmd_geocode(addr_path):
     st, lines, idx, d = load()
     todo = [k for _, k in todo_venues(d, st)]
     addrs = json.load(open(addr_path, encoding="utf-8")) if addr_path else {}
-    # addresses the user has sent are kept in the repo (adresser.json) and tried on every run until they are found
+    # addresses that are found but not placed yet are kept in the repo (adresser.json) and tried on every run until they are found
     saved_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "adresser.json")
     if os.path.exists(saved_path):
         for k, v in json.load(open(saved_path, encoding="utf-8")).items():
@@ -707,10 +709,6 @@ def pl(n, one, many):
     return "%d %s" % (n, one if n == 1 else many)
 
 
-def cap(items, n=8):
-    return items if len(items) <= n else items[:n - 1] + ["… og %d til" % (len(items) - n + 1)]
-
-
 FAVS = os.path.join(ROOT, "favoritter.json")
 
 
@@ -720,21 +718,6 @@ def fav_words(s):
     r = re.sub(r"\s+", " ", s)
     s = re.sub(r"^the\s+", "", s)
     return " ".join(re.findall(r"[^\W_]+", s)) or r  # a name of signs only (the band "!!!") keeps its signs
-
-
-def fav_file():
-    """favoritter.json as it is in the repo (stars, artists, venues, and "seen": the last update day the user has
-    looked at on the website, as a day number – the Claude app starts from it)."""
-    try:
-        f = json.load(open(FAVS, encoding="utf-8"))
-    except Exception:
-        f = {}
-    out = {k: [x for x in f.get(k) or [] if isinstance(x, str)] for k in ("stars", "artists", "venues")}
-    if isinstance(f.get("seen"), int) and f["seen"] > 0:
-        out["seen"] = f["seen"]
-    if f.get("push") is False:  # push notification switched off in the calendar's settings (absent = on)
-        out["push"] = False
-    return out
 
 
 def load_favs():
@@ -844,15 +827,7 @@ def cmd_finish(failed, highlights):
         print("Siste forsøk hos Kartverket før publisering for %d lagrede adresser:" % len(pending))
         cmd_geocode(None)
         st, lines, idx, d = load()
-    old_c = (d.get("ADDED") or {}).get("c") or []
-    n_start = len(st["orig_keys"])
-    prev_day = {}
-    if "prev_day" in st:  # saved at start by key, so rows removed or moved during the run do not shift the NY marks
-        prev_day = dict(st["prev_day"])
-    else:
-        for i, r in enumerate(d["DATA"]):
-            if i < n_start and i < len(old_c) and old_c[i]:
-                prev_day[key(r)] = old_c[i]
+    prev_day = st["prev_day"]  # saved at start by key, so rows removed or moved during the run do not shift the NY marks
     t = st["today"]
     n0 = len(d["DATA"])
     d["DATA"] = [r for r in d["DATA"] if r[0] >= t]
@@ -919,7 +894,7 @@ def cmd_finish(failed, highlights):
         if named:
             pos_lines.append("Bl.a. " + "; ".join(named))
     # every venue in use that still has no position, also when Kartverket was down or the venue was not looked up
-    # today, so the user can send its address the same day
+    # today
     nopos = sorted((k for k in ks if k not in d["VENUE_POS"] and k not in set(d["skip"])), key=lambda k: k.lower())
     if nopos:
         pos_lines.append("Uten posisjon (ingen kilde viser posisjon): " + "; ".join(k.replace("|", ", ") for k in nopos))
@@ -1060,7 +1035,6 @@ def cmd_finish(failed, highlights):
                 fav_new.append({"d": v, "t": "%s %s på %s" % ("♥" if fav_artist(n, arts) else "📍", n, f["name"])})
     fav_new.sort(key=lambda x: (x["d"], x["t"]), reverse=True)
     json.dump({"day": t, "fav": fav_new}, open(NYTT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    d["FAVS"] = fav_file()  # the Claude app shows the favourites as they are this morning
 
     n = now()
     stamp = "%s kl. %s" % (n.strftime("%d.%m.%Y"), n.strftime("%H:%M:%S"))

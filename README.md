@@ -2,9 +2,9 @@
 
 Kommende konserter i Norge, med hovedvekt på Oslo- og Drammensområdet.
 
-- `index.html` er selve appen (GitHub Pages).
-- `artifact.html` er en kopi av Claude-artefakten slik den ble publisert sist (med alle data).
-- `tools/build_site.py` lager `index.html` fra artefakten og legger til «Min posisjon» og adressesøk mot Kartverket.
+- `artifact.html` er hovedkopien. Den daglige oppdateringen og alle endringer gjøres her.
+- `index.html` er nettsiden (GitHub Pages). Den bygges alltid fra hovedkopien og endres aldri direkte.
+- `tools/build_site.py` bygger nettsiden og legger til «Min posisjon» og et bedre gatesøk mot Kartverket.
 - `tools/update.py` gjør det faste arbeidet i den daglige oppdateringen: leser dataene i siden, fletter inn nye
   konserter og festivaler, fjerner dubletter og passerte konserter, holder orden på spillestedenes posisjoner,
   lager sammendraget og tidsstempelet og sjekker at skriptene i siden er gyldige. Se toppen av filen for bruk.
